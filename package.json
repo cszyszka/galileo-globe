@@ -41,8 +41,13 @@
     "globals": "^17.15.0",
     "postcss": "^8.5.34",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "~8.74.0",
+    "typescript-eslint": "~8.72.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
