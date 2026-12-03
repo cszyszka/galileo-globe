@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>About &amp; credits · Galileo Constellation</title>
-    <meta name="description" content="Data sources, credits, licence and copyright for the Galileo Constellation live satellite globe." />
+    <title>About &amp; credits · GNSS Constellations</title>
+    <meta name="description" content="Data sources, credits, licence and copyright for the GNSS Constellations live satellite globe." />
     <meta name="theme-color" content="#111923" />
     <script src="/theme-init.js"></script>
     <script type="module" src="/src/about.ts"></script>
@@ -15,7 +15,7 @@
       <a class="back" href="/">&larr; Back to the globe</a>
       <h1>About &amp; credits</h1>
       <p class="muted">
-        A live 3D view of the Galileo navigation satellites.
+        A live 3D view of the Galileo and GPS navigation satellites.
         Orbits are computed in your browser from the latest published orbital elements.
       </p>
 
@@ -25,7 +25,7 @@
           <strong>Orbital elements (OMM)</strong>: from <a href="https://celestrak.org" rel="noopener">CelesTrak</a>,
           maintained by Dr. T.S. Kelso, using the
           <a href="https://celestrak.org/NORAD/elements/" rel="noopener">current GP data</a> for the
-          “galileo” group, leaving out the satellites in elliptical orbits. The underlying orbital data comes from the
+          “galileo” group (leaving out the satellites in elliptical orbits) and the “gps-ops” group. The underlying orbital data comes from the
           U.S. Space Force’s 18th Space Defense Squadron via
           <a href="https://www.space-track.org" rel="noopener">Space-Track.org</a>.
         </li>
@@ -33,6 +33,12 @@
           <strong>Galileo service status</strong>: from the
           <a href="https://www.gsc-europa.eu/system-service-status/constellation-information" rel="noopener">European GNSS Service Centre</a>
           (GSC).
+        </li>
+        <li>
+          <strong>GPS service status</strong>: health from the current almanac, and satellite details and notices from
+          the constellation table, both published by the
+          <a href="https://navcen.uscg.gov/gps-constellation" rel="noopener">U.S. Coast Guard Navigation Center</a>.
+          A sudden outage can take a while to reach the almanac.
         </li>
         <li>
           <strong>Country outlines</strong>:
@@ -66,16 +72,15 @@
         This site sets no cookies. It uses privacy-friendly analytics
         (<a href="https://www.cloudflare.com/web-analytics/" rel="noopener">Cloudflare Web Analytics</a>)
         that count visits and page loads without tracking individuals, and it stores only your display
-        choices (light or dark appearance, hiding the legend, showing or hiding the time controls, the 3D orbit
-        trace) in your browser.
+        choices (light or dark appearance, hiding the legend, showing or hiding the time controls) in your browser.
       </p>
 
       <h2>Source code and licence</h2>
       <p>
         The source code is on <a href="https://github.com/cszyszka/galileo-globe" rel="noopener">GitHub</a>
         under the <a href="https://github.com/cszyszka/galileo-globe/blob/main/LICENSE" rel="noopener">MIT License</a>.
-        The licence covers the code only: the satellite data stays under the terms of CelesTrak and
-        the European GNSS Service Centre, and the libraries and fonts under their own licences.
+        The licence covers the code only: the satellite data stays under the terms of CelesTrak,
+        the European GNSS Service Centre and the U.S. Coast Guard Navigation Center, and the libraries and fonts under their own licences.
       </p>
 
       <h2>Copyright</h2>
@@ -85,7 +90,9 @@
         <a href="https://www.euspa.europa.eu" rel="noopener">European Union Agency for the Space Programme (EUSPA)</a>,
         the <a href="https://www.gsc-europa.eu" rel="noopener">European GNSS Service Centre (GSC)</a>,
         the <a href="https://www.esa.int" rel="noopener">European Space Agency (ESA)</a> or the
-        <a href="https://www.dlr.de/en/gk" rel="noopener">DLR Galileo Competence Centre</a>.
+        <a href="https://www.dlr.de/en/gk" rel="noopener">DLR Galileo Competence Centre</a>, nor with the
+        <a href="https://www.spaceforce.mil" rel="noopener">U.S. Space Force</a> or the
+        <a href="https://navcen.uscg.gov" rel="noopener">U.S. Coast Guard Navigation Center</a>.
       </p>
     </main>
   </body>

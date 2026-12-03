@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SOURCES, loadDataMeta, loadOmm, loadServiceStatus, parseOmm, sortSats } from '../lib/satellites';
+import { SOURCES, loadDataMeta, loadOmm, loadServiceStatus, parseOmm, planeColorsFor, sortSats } from '../lib/satellites';
 import type { Constellation, Satellite, ServiceStatus, Statuses } from '../lib/satellites';
 import { CONSTELLATIONS, STATUS_KEYS } from '../lib/constellations';
 
@@ -28,7 +28,7 @@ const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : S
 // periodically. `sats` only changes identity when the orbit data actually changed, because a new
 // array rebuilds the whole globe scene.
 export function useSatelliteData() {
-  const [sats, setSats] = useState<Satellite[]>([]);
+  const [parsed, setSats] = useState<Satellite[]>([]);
   const [meta, setMeta] = useState<LoadMeta>({ status: 'loading', sources: {} });
   const [status, setStatus] = useState<StatusStates>(initialStatus);
   const reloadRef = useRef<(() => Promise<void>) | null>(null);
@@ -97,6 +97,14 @@ export function useSatelliteData() {
     () => Object.fromEntries(STATUS_KEYS.flatMap(k => (status[k]?.data ? [[k, status[k].data]] : []))),
     [status],
   );
+
+  // Plane names come with the status data and decide some colours. Going through a string keeps
+  // `sats` the same array until a colour really changes.
+  const colorKey = useMemo(() => planeColorsFor(parsed, statuses).join(), [parsed, statuses]);
+  const sats = useMemo(() => {
+    const colors = colorKey.split(',');
+    return parsed.map((s, i) => (s.color === colors[i] ? s : { ...s, color: colors[i] }));
+  }, [parsed, colorKey]);
 
   return { sats, meta, status, statuses, retry };
 }

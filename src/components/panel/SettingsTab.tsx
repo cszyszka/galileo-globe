@@ -20,7 +20,6 @@ interface Props {
   themePref: ThemePref;
   onThemePref: (pref: ThemePref) => void;
   showTime: Toggle;
-  trace3d: Toggle;
   autoRotate: Toggle;
   showLabels: Toggle;
   // Disabled when nothing is selected.
@@ -70,7 +69,6 @@ export default function SettingsTab(props: Props) {
       <section>
         <h2>View</h2>
         <Checkbox toggle={props.showTime} label="Show time controls" />
-        <Checkbox toggle={props.trace3d} label="3D orbit trace for selected" />
         <Checkbox toggle={props.autoRotate} label="Auto-rotate" />
         <Checkbox toggle={props.showLabels} label="Show all labels" />
         <Checkbox toggle={props.follow} label="Follow selected" disabled={props.follow.disabled} />

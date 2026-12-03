@@ -13,6 +13,7 @@ export interface Satellite {
   name: string;
   short: string;
   alias: string;
+  tag: string;
   satrec: SatRec;
   inclination: number;
   raan: number;
@@ -46,6 +47,10 @@ export interface Nagu {
 export interface StatusEntry {
   svid: string;
   clock?: string;
+  // GPS only: space vehicle number, and the orbital plane letter and slot.
+  svn?: string;
+  plane?: string;
+  slot?: string;
   status: string;
   nagu: Nagu | null;
 }
@@ -161,15 +166,13 @@ function satelliteFromOmm(record: OMMJsonObject, constellation: Constellation): 
     const satrec = json2satrec(record);
     const epoch = ommEpoch(record);
     if (!name || satrec.error || Number.isNaN(epoch.getTime())) return null;
-    const match = name.match(/^(\S+)\s*\((.+)\)$/);
     return {
       id: satrec.satnum,
       plane: 0,
       color: '',
       constellation,
       name,
-      short: match ? match[1] : name,
-      alias: match ? match[2] : '',
+      ...CONSTELLATIONS[constellation].parseName(name),
       satrec,
       inclination: (satrec.inclo * 180) / Math.PI,
       raan: (satrec.nodeo * 180) / Math.PI,
@@ -209,18 +212,54 @@ export function sortSats(sats: Satellite[]): Satellite[] {
 
 export interface PlaneGroup {
   constellation: Constellation;
+  // Position among the planes worked out from the orbits.
   plane: number;
+  // The operator's own name for the plane, where the status data gives one.
+  letter?: string;
   sats: Satellite[];
 }
 
-// One group per orbital plane that has satellites, by constellation and then plane.
-export function groupByPlane(sats: Satellite[]): PlaneGroup[] {
-  return CONSTELLATION_KEYS.flatMap(constellation =>
-    CONSTELLATIONS[constellation].planeColors.map((_, plane) => ({
-      constellation,
-      plane,
-      sats: sats.filter(s => s.constellation === constellation && s.plane === plane),
-    }))).filter(g => g.sats.length > 0);
+// The most common value, ignoring the missing ones.
+function mostCommon(values: (string | undefined)[]): string | undefined {
+  const counts = new Map<string, number>();
+  for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+// One group per orbital plane that has satellites, by constellation and then plane. Where the
+// operator names each satellite's plane, that decides, even if its orbit currently sits elsewhere.
+// A satellite it doesn't name goes with the others whose orbits are near its own.
+export function groupByPlane(sats: Satellite[], statuses: Statuses = {}): PlaneGroup[] {
+  const listed = (s: Satellite) => statuses[s.constellation]?.satellites[s.short]?.plane;
+  return CONSTELLATION_KEYS.flatMap(constellation => {
+    const own = sats.filter(s => s.constellation === constellation);
+    const nearby = CONSTELLATIONS[constellation].planeColors.map((_, plane) => mostCommon(own.filter(s => s.plane === plane).map(listed)));
+    const groups = new Map<string, PlaneGroup>();
+    for (const s of own) {
+      const letter = listed(s) ?? nearby[s.plane];
+      const key = letter ?? String(s.plane);
+      const group = groups.get(key) ?? { constellation, plane: s.plane, letter, sats: [] };
+      group.sats.push(s);
+      groups.set(key, group);
+    }
+    for (const group of groups.values()) {
+      group.plane = Number(mostCommon(group.sats.map(s => String(s.plane))));
+      group.sats.sort((a, b) => a.short.localeCompare(b.short));
+    }
+    return [...groups].sort(([a], [b]) => a.localeCompare(b)).map(([, group]) => group);
+  });
+}
+
+// Each satellite's colour: that of the plane it is listed under. A plane the operator names takes
+// the colour belonging to the name; otherwise the colour from parsing stands.
+export function planeColorsFor(sats: Satellite[], statuses: Statuses): string[] {
+  const colors = new Map<string, string>();
+  for (const { constellation, letter, sats: members } of groupByPlane(sats, statuses)) {
+    const { planeColors, planeLetters } = CONSTELLATIONS[constellation];
+    const color = letter && planeLetters ? planeColors[planeLetters.indexOf(letter)] : undefined;
+    if (color) for (const s of members) colors.set(s.id, color);
+  }
+  return sats.map(s => colors.get(s.id) ?? s.color);
 }
 
 // Splits a constellation into `planes` orbital planes, evenly spaced in RAAN.
@@ -286,7 +325,7 @@ export function lonLatRAt(sat: Satellite, date: Date, gmst = gstime(date)): LonL
 }
 
 // The satellite's path over `spanMs` from `startMs`, in Earth-fixed coordinates — i.e. with the
-// Earth turning beneath it, unlike sampleOrbit. Used for the ground track and the 3D trace.
+// Earth turning beneath it, unlike sampleOrbit. Used for the ground track.
 export function sampleEarthFixed(sat: Satellite, startMs: number, spanMs: number, steps: number): LonLatR[] {
   const pts: LonLatR[] = [];
   for (let i = 0; i <= steps; i++) {

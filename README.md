@@ -1,17 +1,19 @@
-# Galileo Constellation
+# GNSS Constellations
 
 **Live: https://galileo.spacecone.dev**
 
-![Orbits of the Galileo satellites around the Earth](public/og.png)
+![Orbits of the Galileo and GPS satellites around the Earth](public/og.png)
 
-An interactive 3D globe showing the Galileo satellites in real time,
+An interactive 3D globe showing the Galileo and GPS satellites in real time,
 built with React, D3 and Vite. Spin and zoom the globe (drag and scroll, or drag and pinch on a
 phone), click a satellite for its position and status, or click the Earth to see which satellites
 are above the horizon from that spot.
 
 Orbits are propagated in the browser with satellite.js from orbital elements (OMM) published by
-[CelesTrak](https://celestrak.org); per-satellite service status comes from the
-[European GNSS Service Centre](https://www.gsc-europa.eu/system-service-status/constellation-information).
+[CelesTrak](https://celestrak.org). Per-satellite service status comes from the
+[European GNSS Service Centre](https://www.gsc-europa.eu/system-service-status/constellation-information)
+for Galileo, and from the [U.S. Coast Guard Navigation Center](https://navcen.uscg.gov/gps-constellation)
+for GPS.
 
 ## Getting started
 
@@ -58,12 +60,15 @@ and the small utilities shared by all of them.
 
 ## Data
 
-The app reads static files from `public/data/` rather than calling CelesTrak or the GSC from
-the browser. The files are committed to the repo, and a scheduled GitHub Actions workflow
+The app reads static files from `public/data/` rather than calling CelesTrak, the GSC or the
+Navigation Center from the browser. The files are committed to the repo, and a scheduled GitHub Actions workflow
 (`.github/workflows/refresh-data.yml`) refreshes them every 6 hours and pushes any change.
 CelesTrak refuses downloads from Cloudflare's build servers, which is why the build does not
 fetch them itself. See `data_refresh/` for the validation it applies; a failed
 download keeps the previous file.
+
+A GPS satellite counts as usable when the current YUMA almanac reports it healthy and its latest
+notice (NANU) is not "unusable until further notice".
 
 ## Deployment
 
@@ -86,16 +91,17 @@ headers (Content-Security-Policy, `X-Frame-Options`, `nosniff`, `Referrer-Policy
 ## Credits
 
 Orbital elements: [CelesTrak](https://celestrak.org). Service status: European GNSS Service
-Centre (GSC). Country outlines: [world-atlas](https://github.com/topojson/world-atlas).
+Centre (GSC) and U.S. Coast Guard Navigation Center. Country outlines: [world-atlas](https://github.com/topojson/world-atlas).
 
 ## License
 
 The code is released under the [MIT License](LICENSE). It covers this project's own code and
 assets only:
 
-- The satellite data in `public/data/` comes from CelesTrak and the European GNSS Service Centre
-  and stays under their terms. Keep their attribution if you reuse it.
+- The satellite data in `public/data/` comes from CelesTrak, the European GNSS Service Centre
+  and the U.S. Coast Guard Navigation Center, and stays under their terms. Keep their attribution if you reuse it.
 - Dependencies keep their own licences, including the fonts (SIL Open Font License 1.1) and the
   country outlines (world-atlas, ISC, from Natural Earth).
 
-This is an independent project, not affiliated with or endorsed by CelesTrak, EUSPA, the GSC or ESA.
+This is an independent project, not affiliated with or endorsed by CelesTrak, EUSPA, the GSC, ESA,
+the U.S. Space Force or the U.S. Coast Guard.

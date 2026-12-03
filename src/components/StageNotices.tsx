@@ -76,11 +76,24 @@ export function Legend() {
             <button className="gg-legend-close" aria-label="Close legend" onClick={close}>×</button>
           </div>
           <h3>Orbits and markers</h3>
-          <p className="gg-muted">Each ring is an orbit; the dots are satellites moving along it. Colour shows the orbit group.</p>
+          <p className="gg-muted">Each ring is an orbit; the dots are satellites moving along it. Colour shows the constellation and orbital plane; opposite GPS planes share a hue in two tones.</p>
           <ul className="gg-legend-list">
-            {CONSTELLATION_KEYS.flatMap(k => CONSTELLATIONS[k].planeColors.map((color, plane) => (
-              <li key={`${k}-${plane}`}><span className="gg-dot" style={{ background: color }} /> {planeName(k, plane)}</li>
-            )))}
+            {CONSTELLATION_KEYS.flatMap(k => {
+              const { label, planeColors, planeLetters } = CONSTELLATIONS[k];
+              if (!planeLetters) {
+                return planeColors.map((color, plane) => (
+                  <li key={`${k}-${plane}`}><span className="gg-dot" style={{ background: color }} /> {planeName(k, plane)}</li>
+                ));
+              }
+              // Lettered planes come in opposite pairs that share a hue: one entry per pair.
+              const half = planeColors.length / 2;
+              return planeColors.slice(0, half).map((color, i) => (
+                <li key={`${k}-${i}`}>
+                  <span className="gg-dot" style={{ background: color }} />
+                  <span className="gg-dot" style={{ background: planeColors[i + half] }} /> {label} planes {planeLetters[i]} and {planeLetters[i + half]}
+                </li>
+              ));
+            })}
           </ul>
           <ul className="gg-legend-list">
             <li><span className="gg-dot" style={{ background: 'var(--gg-muted)' }} /> Filled dot, solid ring: usable</li>
@@ -97,7 +110,6 @@ export function Legend() {
             <li>The shaded area is the ground that sees it above the elevation mask.</li>
             <li>The dashed line on the Earth is its ground track for the next orbit; the dotted line runs from the satellite to the point beneath it.</li>
             <li>Its details show how often the ground track repeats ({CONSTELLATION_KEYS.map(k => `${CONSTELLATIONS[k].label}: ${CONSTELLATIONS[k].repeatNote}`).join('; ')}).</li>
-            <li>Settings › View › “3D orbit trace for selected” draws its path at orbit altitude as the Earth turns beneath it.</li>
           </ul>
 
           <h3>Appearance</h3>

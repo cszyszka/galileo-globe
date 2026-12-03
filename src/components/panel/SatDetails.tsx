@@ -18,7 +18,7 @@ interface Props {
 export default function SatDetails({ sat, health, readout, mask }: Props) {
   const repeat = groundTrackRepeat(sat.periodMin);
   const nagu = health.info?.nagu;
-  const noticeName = CONSTELLATIONS[sat.constellation].status?.noticeName;
+  const source = CONSTELLATIONS[sat.constellation].status;
   return (
     <div className="gg-detail" style={{ borderColor: sat.color }}>
       <div className="gg-status-row">
@@ -29,13 +29,16 @@ export default function SatDetails({ sat, health, readout, mask }: Props) {
       </div>
       {nagu && (
         <p className="gg-small gg-nagu">
-          {noticeName} {nagu.url ? <a href={nagu.url} target="_blank" rel="noreferrer">{nagu.id}</a> : nagu.id}
+          {source?.noticeName} {nagu.url ? <a href={nagu.url} target="_blank" rel="noreferrer">{nagu.id}</a> : nagu.id}
           {nagu.type && <span className="gg-muted"> · {nagu.type}</span>}
           {nagu.subject && <><br />{nagu.subject}</>}
+          {source?.noticeCaveat && <><br /><span className="gg-muted">{source.noticeCaveat}</span></>}
         </p>
       )}
       <dl>
-        {health.info && <><dt>SV ID</dt><dd>{health.info.svid}</dd></>}
+        {health.info && health.info.svid !== sat.short && <><dt>SV ID</dt><dd>{health.info.svid}</dd></>}
+        {health.info?.svn && <><dt>SVN</dt><dd>{health.info.svn}</dd></>}
+        {health.info?.plane && <><dt>Slot</dt><dd>{health.info.plane}{health.info.slot}</dd></>}
         {health.info?.clock && <><dt>Clock</dt><dd>{health.info.clock}</dd></>}
         {readout && (
           <>

@@ -113,3 +113,10 @@ def test_keeps_unusable_eccentricity_for_validation_to_reject(value: Any) -> Non
     assert (len(kept), dropped) == (4, [])
     with pytest.raises(DataError, match="ECCENTRICITY"):
         validate_omm(kept, now=NOW)
+
+
+def test_keeps_and_accepts_gps_records() -> None:
+    gps: list[Record] = json.loads(FIXTURE.with_name("gps.omm.json").read_text("utf-8"))
+    kept, dropped = split_elliptical(gps)
+    assert (kept, dropped) == (gps, [])
+    assert validate_omm(kept, now=datetime(2026, 12, 3, tzinfo=UTC)).count == 7

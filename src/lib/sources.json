@@ -3,5 +3,10 @@
     "label": "Galileo",
     "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=galileo&FORMAT=json",
     "file": "omm-galileo.json"
+  },
+  "gps": {
+    "label": "GPS",
+    "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=gps-ops&FORMAT=json",
+    "file": "omm-gps.json"
   }
 }

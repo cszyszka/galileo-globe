@@ -1,5 +1,5 @@
 """Downloads everything the app needs at runtime into public/data/, so the published site
-serves it as static files and visitors never hit CelesTrak or the GSC directly.
+serves it as static files and visitors never hit CelesTrak, the GSC or NAVCEN directly.
 
     pixi run refresh             # skips sources fetched in the last hour
     pixi run refresh --force     # fetch everything now
@@ -8,8 +8,9 @@ serves it as static files and visitors never hit CelesTrak or the GSC directly.
     pixi run refresh --accept-drop  # accept a big drop in satellite count (see validation.py)
 
 Output (public/data/):
-    omm-galileo.json                  orbital elements (OMM) from CelesTrak
+    omm-galileo.json, omm-gps.json    orbital elements (OMM) from CelesTrak
     galileo-status.json               per-satellite service status from the GSC
+    gps-status.json                   per-satellite health from the U.S. Coast Guard Navigation Center
     meta.json                         when each file was fetched, and any errors
 
 Each source is independent: if a download fails or doesn't pass validation, its previous file
@@ -25,10 +26,12 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import httpx
 
 from .galileo_status import GSC_URL, fetch_galileo_status, validate_galileo_status
+from .gps_status import TABLE_URL, fetch_gps_status, validate_gps_status
 from .omm import dump_omm, fetch_omm, split_elliptical, validate_omm
 from .sources import ORBIT_SOURCES, ROOT
 from .types import Meta, SourceMeta
@@ -40,10 +43,10 @@ META_FILE = "meta.json"
 MIN_INTERVAL = timedelta(hours=1)
 # With --if-stale: the age at which the app starts warning that data is out of date.
 STALE_INTERVAL = timedelta(hours=12)
-USER_AGENT = "globe-visualization data refresh (Galileo viewer)"
+USER_AGENT = "globe-visualization data refresh (GNSS viewer)"
 
-# Fewer satellites than this means the source is broken (Galileo has ~30 in orbit).
-MIN_COUNT = {"galileo": 20}
+# Fewer satellites than this means the source is broken (Galileo has ~30 in orbit, GPS ~31).
+MIN_COUNT = {"galileo": 20, "gps": 24}
 
 
 @dataclass
@@ -75,19 +78,21 @@ def _omm_job(key: str, url: str, file: str) -> Job:
     return Job(f"omm-{key}", file, url, run)
 
 
-def _status_job() -> Job:
+def _status_job(key: str, url: str, fetch: Callable[[], Any], validate: Callable[..., Validated]) -> Job:
     def run(previous: int, accept_drop: bool) -> Result:
-        data = fetch_galileo_status()
-        validated = validate_galileo_status(
-            data, minimum=MIN_COUNT["galileo"], previous=previous, accept_drop=accept_drop
-        )
+        data = fetch()
+        validated = validate(data, minimum=MIN_COUNT[key], previous=previous, accept_drop=accept_drop)
         return Result(json.dumps(data, indent=2, ensure_ascii=False) + "\n", validated)
 
-    return Job("galileo-status", "galileo-status.json", GSC_URL, run)
+    return Job(f"{key}-status", f"{key}-status.json", url, run)
 
 
 def build_jobs() -> list[Job]:
-    return [*(_omm_job(key, src["url"], src["file"]) for key, src in ORBIT_SOURCES.items()), _status_job()]
+    return [
+        *(_omm_job(key, src["url"], src["file"]) for key, src in ORBIT_SOURCES.items()),
+        _status_job("galileo", GSC_URL, fetch_galileo_status, validate_galileo_status),
+        _status_job("gps", TABLE_URL, fetch_gps_status, validate_gps_status),
+    ]
 
 
 def read_meta(out_dir: Path) -> Meta:

@@ -7,7 +7,6 @@ import {
   EARTH_RADIUS_KM,
   eciToLonLatR,
   footprintRadiusDeg,
-  groundTrackRepeat,
   gstime,
   healthOf,
   isShown,
@@ -28,7 +27,7 @@ import type { Layers } from './layers';
 // The d3 globe. It runs its own requestAnimationFrame loop outside React: React only hands it the
 // current settings (getState) and hears back about clicks.
 
-// Half the viewport in Earth radii — leaves a margin around the Galileo orbits (~4.65 Earth radii).
+// Half the viewport in Earth radii — leaves a margin around the widest orbits (Galileo, ~4.65 Earth radii).
 const FIT = 4.85;
 const ATMOSPHERE_KM = 100;
 // Orbit rings are sampled in inertial space, where they barely change, so a resample every
@@ -39,10 +38,6 @@ const ORBIT_RESAMPLE_MS = 30 * 60000;
 // resampled often (real time) to keep its start under the marker.
 const GROUND_TRACK_STEPS = 200;
 const GROUND_TRACK_REFRESH_MS = 500;
-// The 3D trace covers the ground-track repeat cycle, or this many orbits when there is none.
-const TRACE_FALLBACK_ORBITS = 3;
-const TRACE_STEPS_PER_ORBIT = 120;
-const TRACE_RESAMPLE_MS = 30 * 60000;
 // How often the globe redraws when nothing on it is visibly moving.
 const IDLE_FRAME_MS = 500;
 // Over the Earth's disc only the dot itself is a tap target (see drawSatellites).
@@ -57,7 +52,6 @@ export interface SceneState {
   visibility: Visibility;
   observer: Observer | null;
   mask: number;
-  trace3d: boolean;
 }
 
 export interface SceneOptions {
@@ -102,8 +96,6 @@ interface Frame {
   unusable: (s: Satellite) => boolean;
   // The selected satellite, if it is shown, and where it is.
   selected: { sat: Satellite; at: LonLatR } | null;
-  // Drawing the selected satellite's 3D trace, which fades everything else further.
-  tracing: boolean;
 }
 
 // Where each shown satellite lands on screen. `hidden` = behind the Earth's disc; `behind` = on the
@@ -147,7 +139,6 @@ export function createGlobeScene(svgEl: SVGSVGElement, stageEl: HTMLElement, sat
 
   const orbitCache = createCache<Map<string, Vec3[]>>(ORBIT_RESAMPLE_MS);
   const trackCache = createCache<GeoJSON.LineString>(GROUND_TRACK_REFRESH_MS);
-  const traceCache = createCache<LonLatR[]>(TRACE_RESAMPLE_MS);
 
   layers.satNodes
     .on('mouseenter', (_, d) => { hoverId = d.id; redraw = true; })
@@ -229,7 +220,6 @@ export function createGlobeScene(svgEl: SVGSVGElement, stageEl: HTMLElement, sat
       w, h, cx, cy, R, now, date, gmst, sats, state, pathGen, pos, shown, unusable, selected,
       rotate: d3.geoRotation(v.rot),
       screen: p => [cx + R * p[0], cy - R * p[1]],
-      tracing: state.trace3d && !!selSat,
     };
     drawEarth(layers, f, land);
     drawSelection(layers, f);
@@ -239,13 +229,12 @@ export function createGlobeScene(svgEl: SVGSVGElement, stageEl: HTMLElement, sat
     drawObserver(layers, f);
   };
 
-  // The selected satellite's coverage footprint, ground track and (optionally) 3D trace. Unlike the
-  // other draw steps this one lives in the closure, because it keeps the sample caches.
+  // The selected satellite's coverage footprint and ground track. Unlike the other draw steps this
+  // one lives in the closure, because it keeps the track cache.
   const drawSelection = (l: Layers, f: Frame) => {
     if (!f.selected) {
       l.footprint.attr('d', null);
       l.track.attr('d', null);
-      l.traceRing.attr('d', null);
       return;
     }
     const { sat, at } = f.selected;
@@ -257,17 +246,6 @@ export function createGlobeScene(svgEl: SVGSVGElement, stageEl: HTMLElement, sat
       coordinates: sampleEarthFixed(sat, f.now, sat.periodMin * 60000, GROUND_TRACK_STEPS).map(([lon, lat]) => [lon, lat]),
     }));
     l.track.attr('d', f.pathGen(track)).style('stroke', sat.color);
-
-    if (f.tracing) {
-      // A whole repeat cycle shows the pattern the track settles into before it starts over.
-      const orbitCount = groundTrackRepeat(sat.periodMin)?.orbits ?? TRACE_FALLBACK_ORBITS;
-      const samples = traceCache(`${sat.id}:${orbitCount}`, f.now, () =>
-        sampleEarthFixed(sat, f.now, orbitCount * sat.periodMin * 60000, orbitCount * TRACE_STEPS_PER_ORBIT));
-      const pts = samples.map(p => viewOf(f.rotate, p));
-      l.traceRing.attr('d', visiblePath(pts, f.screen) || null).style('stroke', sat.color);
-    } else {
-      l.traceRing.attr('d', null);
-    }
   };
 
   raf = requestAnimationFrame(loop);
@@ -325,7 +303,7 @@ function drawOrbits(l: Layers, f: Frame, orbits: Map<string, Vec3[]>) {
       .attr('d', f.shown(s) && d ? d : null)
       .attr('stroke-width', isSel ? 2 : 1)
       .attr('stroke-dasharray', f.unusable(s) ? '4 5' : null)
-      .attr('stroke-opacity', isSel ? 0.95 : f.tracing ? 0.05 : selectedId != null ? 0.12 : 0.35);
+      .attr('stroke-opacity', isSel ? 0.95 : selectedId != null ? 0.12 : 0.35);
   });
 }
 
@@ -344,7 +322,7 @@ function drawSatellites(l: Layers, f: Frame, hoverId: string | null): ScreenPosi
   l.satNodes
     .attr('transform', s => { const sp = screenPos[s.id]; return sp ? `translate(${sp.xy[0]},${sp.xy[1]})` : null; })
     .attr('display', s => (visibleAt(s) ? null : 'none'))
-    .attr('opacity', s => (selectedId == null || s.id === selectedId ? 1 : f.tracing ? 0.25 : 0.55));
+    .attr('opacity', s => (selectedId == null || s.id === selectedId ? 1 : 0.55));
   // Satellites not usable for service are drawn hollow
   l.satNodes.select('.dot')
     .style('fill', s => (f.unusable(s) ? 'var(--gg-bg)' : s.color))
