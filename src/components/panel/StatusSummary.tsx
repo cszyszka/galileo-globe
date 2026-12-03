@@ -30,13 +30,13 @@ export function StatusCounts({ counts, brief = false }: { counts: Counts; brief?
 }
 
 // " · 6 usable Galileo — enough for a Galileo-only fix", following an "N in view" count.
-export function FixSummary({ usable }: { usable: number }) {
+export function FixSummary({ label, usable }: { label: string; usable: number }) {
   const enough = usable >= MIN_SATS_FOR_FIX;
   return (
     <>
-      {' · '}<strong>{usable}</strong> usable Galileo
+      {' · '}<strong>{usable}</strong> usable {label}
       <span className={enough ? 'gg-fix-ok' : 'gg-fix-no'}>
-        {enough ? ' — enough for a Galileo-only fix' : ` — fewer than ${MIN_SATS_FOR_FIX}, no Galileo-only fix`}
+        {enough ? ` — enough for a ${label}-only fix` : ` — fewer than ${MIN_SATS_FOR_FIX}, no ${label}-only fix`}
       </span>
     </>
   );

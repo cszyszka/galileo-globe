@@ -1,7 +1,8 @@
 import type { CSSProperties } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
-import { LAYERS, SOURCES, countStatuses, healthOf } from '../lib/satellites';
+import { SOURCES, countStatuses, healthOf } from '../lib/satellites';
+import { CONSTELLATIONS, CONSTELLATION_KEYS, STATUS_KEYS } from '../lib/constellations';
 import type { Constellation } from '../lib/satellites';
 import type { Observer } from '../lib/geometry';
 import { computeSkyView } from '../lib/skyView';
@@ -41,7 +42,7 @@ const SHOW_TIME_KEY = 'gg-show-time';
 const TRACE_3D_KEY = 'gg-trace-3d';
 // Within this much of the real time, at ×1, the clock counts as live.
 const LIVE_TOLERANCE_MS = 2000;
-const NO_SKY: SkyView = { aboveHorizon: [], inView: [], usableGalileo: 0 };
+const NO_SKY: SkyView = { aboveHorizon: [], inView: [], usable: {} };
 
 export default function GalileoGlobe() {
   const stageRef = useRef<HTMLElement>(null);
@@ -49,7 +50,7 @@ export default function GalileoGlobe() {
   const panelRef = useRef<HTMLElement>(null);
   const headRef = useRef<HTMLDivElement>(null);
 
-  const { sats, meta, status, retry } = useSatelliteData();
+  const { sats, meta, status, statuses, retry } = useSatelliteData();
   const { clock, speed, changeSpeed: setClockSpeed } = useSimClock();
 
   // What is picked: a satellite or a place on the ground (picking on the globe chooses one or the
@@ -58,7 +59,7 @@ export default function GalileoGlobe() {
   const [observer, setObserver] = useState<Observer | null>(null);
 
   // Display settings
-  const [layers, setLayers] = useState<Record<Constellation, boolean>>(() => Object.fromEntries(LAYERS.map(l => [l.key, true])) as Record<Constellation, boolean>);
+  const [layers, setLayers] = useState<Record<Constellation, boolean>>(() => Object.fromEntries(CONSTELLATION_KEYS.map(k => [k, true])) as Record<Constellation, boolean>);
   const [showUnusable, setShowUnusable] = useState(true);
   const [showLabels, setShowLabels] = useState(false);
   // People who ask for reduced motion start with the globe still.
@@ -77,7 +78,7 @@ export default function GalileoGlobe() {
   const readout = useReadout(sats, clock, observer);
 
   // The globe
-  const visibility = useMemo(() => ({ layers, showUnusable, statusData: status.data }), [layers, showUnusable, status.data]);
+  const visibility = useMemo(() => ({ layers, showUnusable, statuses }), [layers, showUnusable, statuses]);
   const sceneState = useMemo<SceneState>(
     () => ({ selectedId, showLabels, autoRotate, follow, visibility, observer, mask, trace3d }),
     [selectedId, showLabels, autoRotate, follow, visibility, observer, mask, trace3d],
@@ -141,9 +142,15 @@ export default function GalileoGlobe() {
   // Derived data for the panel
   const selected = sats.find(s => s.id === selectedId);
   const layerCounts = useMemo(() => d3.rollup(sats, v => v.length, s => s.constellation), [sats]);
-  const statusCounts = useMemo(() => countStatuses(sats, status.data), [sats, status.data]);
+  const statusCounts = useMemo(
+    () => countStatuses(sats.filter(s => statuses[s.constellation]), statuses),
+    [sats, statuses],
+  );
+  const hasStatus = Object.keys(statuses).length > 0;
+  // Constellations on show that publish a service status: only those can say what is usable.
+  const shownWithStatus = STATUS_KEYS.filter(k => layers[k]);
   const sky = observer ? computeSkyView(sats, readout.bySat, visibility, mask) : NO_SKY;
-  const stale = staleSources(meta, status, readout.now);
+  const stale = staleSources(meta, statuses, readout.now);
   const live = speed === 1 && Math.abs(readout.time.getTime() - readout.now) < LIVE_TOLERANCE_MS;
 
   // Hiding what is selected also deselects it.
@@ -153,7 +160,7 @@ export default function GalileoGlobe() {
   };
   const changeShowUnusable = (on: boolean) => {
     setShowUnusable(on);
-    if (!on && selected && healthOf(selected, status.data).category === 'bad') setSelectedId(null);
+    if (!on && selected && healthOf(selected, statuses).category === 'bad') setSelectedId(null);
   };
 
   // Shown over the globe on larger screens and in the sheet header on phones (CSS picks one).
@@ -213,9 +220,9 @@ export default function GalileoGlobe() {
             {observer ? (
               <>
                 <strong>{sky.inView.length}</strong> in view
-                {layers.galileo && status.data && <FixSummary usable={sky.usableGalileo} />}
+                {shownWithStatus.map(k => statuses[k] && <FixSummary key={k} label={CONSTELLATIONS[k].label} usable={sky.usable[k] ?? 0} />)}
               </>
-            ) : status.data ? (
+            ) : hasStatus ? (
               <StatusCounts counts={statusCounts} brief />
             ) : null}
           </div>
@@ -230,14 +237,16 @@ export default function GalileoGlobe() {
                 mask={mask}
                 onMask={setMask}
                 status={status}
-                galileoShown={layers.galileo}
+                withStatus={shownWithStatus}
                 selectedId={selectedId}
                 onPick={id => focusOn(id, true)}
                 onUseMyLocation={geolocation.locate}
                 onClear={() => setObserver(null)}
                 geoError={geolocation.error}
               />
-              <ServiceStatusSection status={status} counts={statusCounts} />
+              {STATUS_KEYS.map(k => (
+                <ServiceStatusSection key={k} constellation={k} status={status[k]} sats={sats} statuses={statuses} />
+              ))}
               <SatelliteGroups
                 sats={sats}
                 visibility={visibility}
@@ -256,7 +265,7 @@ export default function GalileoGlobe() {
               layers={layers}
               layerCounts={layerCounts}
               onLayerChange={changeLayer}
-              showUnusable={status.data ? { value: showUnusable, onChange: changeShowUnusable } : null}
+              showUnusable={hasStatus ? { value: showUnusable, onChange: changeShowUnusable } : null}
               themePref={themePref}
               onThemePref={setThemePref}
               showTime={{ value: showTime, onChange: setShowTime }}

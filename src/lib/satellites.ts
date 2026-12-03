@@ -1,7 +1,9 @@
 import { json2satrec, propagate, gstime, type OMMJsonObject, type SatRec, type EciVec3 } from 'satellite.js';
 import ORBIT_SOURCES from './sources.json';
+import { CONSTELLATIONS, CONSTELLATION_KEYS } from './constellations';
+import type { Constellation } from './constellations';
 
-export type Constellation = 'galileo';
+export type { Constellation };
 export type StatusCategory = 'ok' | 'bad' | 'testing' | 'unknown';
 export type LonLatR = [lon: number, lat: number, radiusKm: number];
 
@@ -41,18 +43,21 @@ export interface Nagu {
   url?: string;
 }
 
-export interface GalileoStatusEntry {
+export interface StatusEntry {
   svid: string;
   clock?: string;
   status: string;
   nagu: Nagu | null;
 }
 
-export interface GalileoStatus {
+export interface ServiceStatus {
   source: string;
   fetchedAt: string;
-  satellites: Record<string, GalileoStatusEntry>;
+  satellites: Record<string, StatusEntry>;
 }
+
+// The service status loaded so far, per constellation.
+export type Statuses = Partial<Record<Constellation, ServiceStatus>>;
 
 export interface Eci {
   position: EciVec3<number>;
@@ -64,13 +69,6 @@ export type Vec3 = [number, number, number];
 export const EARTH_RADIUS_KM = 6371;
 
 export const SOURCES: Record<string, { label: string; url: string; file: string }> = ORBIT_SOURCES;
-
-// Group indices used for colouring and the side-panel sections.
-export const GROUP_NAMES = ['Galileo plane 1', 'Galileo plane 2', 'Galileo plane 3'];
-
-// Display layers that can be toggled independently.
-export const LAYERS: { key: Constellation; label: string }[] = [{ key: 'galileo', label: 'Galileo' }];
-export const GROUP_COLORS = ['var(--gg-p1)', 'var(--gg-p2)', 'var(--gg-p3)'];
 
 // All runtime data is served as static files from public/data/, refreshed by
 // data_refresh/ (`npm run data:refresh`). `no-cache` makes the browser revalidate,
@@ -96,9 +94,11 @@ export async function loadOmm(sourceKey: string): Promise<string> {
   return (await fetchData(SOURCES[sourceKey].file)).text();
 }
 
-// Official Galileo per-satellite status from the European GNSS Service Centre.
-export async function loadGalileoStatus(): Promise<GalileoStatus> {
-  return (await fetchData('galileo-status.json')).json();
+// Official per-satellite service status, for a constellation that publishes one.
+export async function loadServiceStatus(constellation: Constellation): Promise<ServiceStatus> {
+  const source = CONSTELLATIONS[constellation].status;
+  if (!source) throw new Error(`${constellation} has no service status`);
+  return (await fetchData(source.file)).json();
 }
 
 export const STATUS_COLORS: Record<StatusCategory, string> = { ok: 'var(--gg-good)', bad: 'var(--gg-bad)', testing: 'var(--gg-warn)', unknown: 'var(--gg-faint)' };
@@ -111,27 +111,29 @@ export function statusCategory(status?: string): StatusCategory {
   return 'unknown';
 }
 
-// Service status of one satellite, as shown in the panel. `info` is the GSC row.
+// Service status of one satellite, as shown in the panel. `info` is the provider's row.
 export interface Health {
   category: StatusCategory;
   label: string;
   note?: string;
-  info?: GalileoStatusEntry;
+  info?: StatusEntry;
 }
 
-export function healthOf(sat: Satellite, statusData: GalileoStatus | null): Health {
-  if (!statusData) return { category: 'unknown', label: 'Unknown', note: 'Service status unavailable' };
-  const info = statusData.satellites[sat.short];
-  if (!info) return { category: 'unknown', label: 'Not listed', note: 'Not listed by the GNSS Service Centre' };
+export function healthOf(sat: Satellite, statuses: Statuses): Health {
+  const source = CONSTELLATIONS[sat.constellation].status;
+  const status = statuses[sat.constellation];
+  if (!source || !status) return { category: 'unknown', label: 'Unknown', note: 'Service status unavailable' };
+  const info = status.satellites[sat.short];
+  if (!info) return { category: 'unknown', label: 'Not listed', note: `Not listed by the ${source.shortProvider}` };
   return { category: statusCategory(info.status), label: info.status, info };
 }
 
 export type StatusCounts = Record<StatusCategory, number>;
 
-// How many Galileo satellites are in each service category.
-export function countStatuses(sats: Satellite[], statusData: GalileoStatus | null): StatusCounts {
+// How many satellites are in each service category.
+export function countStatuses(sats: Satellite[], statuses: Statuses): StatusCounts {
   const counts: StatusCounts = { ok: 0, bad: 0, testing: 0, unknown: 0 };
-  for (const s of sats) counts[healthOf(s, statusData).category]++;
+  for (const s of sats) counts[healthOf(s, statuses).category]++;
   return counts;
 }
 
@@ -140,11 +142,11 @@ export function countStatuses(sats: Satellite[], statusData: GalileoStatus | nul
 export interface Visibility {
   layers: Partial<Record<Constellation, boolean>>;
   showUnusable: boolean;
-  statusData: GalileoStatus | null;
+  statuses: Statuses;
 }
 
-export function isShown(sat: Satellite, { layers, showUnusable, statusData }: Visibility): boolean {
-  return layers[sat.constellation] !== false && (showUnusable || healthOf(sat, statusData).category !== 'bad');
+export function isShown(sat: Satellite, { layers, showUnusable, statuses }: Visibility): boolean {
+  return layers[sat.constellation] !== false && (showUnusable || healthOf(sat, statuses).category !== 'bad');
 }
 
 // OMM (CelesTrak JSON) gives the epoch in UTC without a zone suffix.
@@ -193,29 +195,49 @@ export function parseOmm(text: string, constellation: Constellation): Satellite[
     const sat = r && typeof r === 'object' ? satelliteFromOmm(r as OMMJsonObject, constellation) : null;
     return sat ? [sat] : [];
   });
-  assignPlanes(sats);
-  for (const s of sats) s.color = GROUP_COLORS[s.plane];
+  const { planeColors } = CONSTELLATIONS[constellation];
+  assignPlanes(sats, planeColors.length);
+  for (const s of sats) s.color = planeColors[s.plane];
   return sats;
 }
 
+const constellationOrder = (s: Satellite) => CONSTELLATION_KEYS.indexOf(s.constellation);
+
 export function sortSats(sats: Satellite[]): Satellite[] {
-  return [...sats].sort((a, b) => a.plane - b.plane || a.short.localeCompare(b.short));
+  return [...sats].sort((a, b) => constellationOrder(a) - constellationOrder(b) || a.plane - b.plane || a.short.localeCompare(b.short));
 }
 
-// Galileo uses three orbital planes 120° apart in RAAN.
-function assignPlanes(sats: Satellite[]): void {
-  // Pick the offset that best fits a 3-plane, 120°-spaced grid.
+export interface PlaneGroup {
+  constellation: Constellation;
+  plane: number;
+  sats: Satellite[];
+}
+
+// One group per orbital plane that has satellites, by constellation and then plane.
+export function groupByPlane(sats: Satellite[]): PlaneGroup[] {
+  return CONSTELLATION_KEYS.flatMap(constellation =>
+    CONSTELLATIONS[constellation].planeColors.map((_, plane) => ({
+      constellation,
+      plane,
+      sats: sats.filter(s => s.constellation === constellation && s.plane === plane),
+    }))).filter(g => g.sats.length > 0);
+}
+
+// Splits a constellation into `planes` orbital planes, evenly spaced in RAAN.
+function assignPlanes(sats: Satellite[], planes: number): void {
+  const spacing = 360 / planes;
+  // Pick the offset that best fits that evenly spaced grid.
   let best = { offset: 0, err: Infinity };
-  for (let offset = 0; offset < 120; offset += 0.5) {
+  for (let offset = 0; offset < spacing; offset += 0.5) {
     const err = sats.reduce((sum, s) => {
-      const d = ((s.raan - offset) % 120 + 120) % 120;
-      return sum + Math.min(d, 120 - d) ** 2;
+      const d = ((s.raan - offset) % spacing + spacing) % spacing;
+      return sum + Math.min(d, spacing - d) ** 2;
     }, 0);
     if (err < best.err) best = { offset, err };
   }
   for (const s of sats) {
     const rel = ((s.raan - best.offset) % 360 + 360) % 360;
-    s.plane = Math.round(rel / 120) % 3;
+    s.plane = Math.round(rel / spacing) % planes;
   }
 }
 

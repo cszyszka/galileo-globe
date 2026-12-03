@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import galileoOmm from './__fixtures__/galileo.omm.json?raw';
 import { lonLatRAt, parseOmm } from './satellites';
-import type { GalileoStatus, Visibility } from './satellites';
+import type { Statuses, Visibility } from './satellites';
 import { computeReadouts, computeSkyView } from './skyView';
 import type { SatReadout } from './skyView';
 
@@ -35,13 +35,15 @@ describe('computeReadouts', () => {
 
 describe('computeSkyView', () => {
   const look = (el: number) => ({ lat: 0, lon: 0, alt: 0, speed: 0, look: { el, az: 0, range: 0, rising: true } });
-  const status: GalileoStatus = {
-    source: '',
-    fetchedAt: '',
-    satellites: {
-      [sats[0].short]: { svid: 'E11', status: 'USABLE', nagu: null },
-      [sats[1].short]: { svid: 'E19', status: 'NOT USABLE', nagu: null },
-      [sats[2].short]: { svid: 'E30', status: 'USABLE', nagu: null },
+  const status: Statuses = {
+    galileo: {
+      source: '',
+      fetchedAt: '',
+      satellites: {
+        [sats[0].short]: { svid: 'E11', status: 'USABLE', nagu: null },
+        [sats[1].short]: { svid: 'E19', status: 'NOT USABLE', nagu: null },
+        [sats[2].short]: { svid: 'E30', status: 'USABLE', nagu: null },
+      },
     },
   };
   const bySat: Record<string, SatReadout> = {
@@ -50,17 +52,17 @@ describe('computeSkyView', () => {
     [sats[2].id]: look(30),
     [sats[3].id]: look(-10), // below the horizon
   };
-  const visibility = (over: Partial<Visibility> = {}): Visibility => ({ layers: {}, showUnusable: true, statusData: status, ...over });
+  const visibility = (over: Partial<Visibility> = {}): Visibility => ({ layers: {}, showUnusable: true, statuses: status, ...over });
 
   it('lists satellites above the horizon, highest first', () => {
     const { aboveHorizon } = computeSkyView(sats, bySat, visibility(), 10);
     expect(aboveHorizon.map(x => x.s.id)).toEqual([sats[1].id, sats[2].id, sats[0].id]);
   });
 
-  it('counts only those above the mask as in view, and only usable Galileo towards a fix', () => {
-    const { inView, usableGalileo } = computeSkyView(sats, bySat, visibility(), 10);
+  it('counts only those above the mask as in view, and only usable satellites towards a fix', () => {
+    const { inView, usable } = computeSkyView(sats, bySat, visibility(), 10);
     expect(inView.map(x => x.s.id)).toEqual([sats[1].id, sats[2].id]);
-    expect(usableGalileo).toBe(1); // sats[1] is not usable
+    expect(usable).toEqual({ galileo: 1 }); // sats[1] is not usable
   });
 
   it('follows the visibility settings', () => {

@@ -1,5 +1,5 @@
-import { LAYERS } from '../../lib/satellites';
-import type { Constellation } from '../../lib/satellites';
+import { CONSTELLATIONS, CONSTELLATION_KEYS, STATUS_KEYS } from '../../lib/constellations';
+import type { Constellation } from '../../lib/constellations';
 import type { ThemePref } from '../../lib/theme';
 
 const THEME_OPTIONS: { pref: ThemePref; label: string }[] = [
@@ -41,10 +41,10 @@ export default function SettingsTab(props: Props) {
     <>
       <section>
         <h2>Constellations</h2>
-        {LAYERS.map(({ key, label }) => (
+        {CONSTELLATION_KEYS.map(key => (
           <label key={key}>
             <input type="checkbox" checked={layers[key]} onChange={e => onLayerChange(key, e.target.checked)} />
-            {label}
+            {CONSTELLATIONS[key].label}
             <span className="gg-muted gg-layer-count">{layerCounts.get(key) ?? 0} sats</span>
           </label>
         ))}
@@ -52,7 +52,7 @@ export default function SettingsTab(props: Props) {
 
       {showUnusable && (
         <section>
-          <h2>Galileo service status</h2>
+          <h2>{STATUS_KEYS.length === 1 ? `${CONSTELLATIONS[STATUS_KEYS[0]].label} service status` : 'Service status'}</h2>
           <Checkbox toggle={showUnusable} label="Show non-usable satellites" />
         </section>
       )}

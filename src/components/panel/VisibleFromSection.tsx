@@ -1,6 +1,9 @@
+import { Fragment } from 'react';
 import type { Observer } from '../../lib/geometry';
+import type { Constellation } from '../../lib/satellites';
+import { CONSTELLATIONS } from '../../lib/constellations';
 import type { SkyView } from '../../lib/skyView';
-import type { StatusState } from '../../hooks/useSatelliteData';
+import type { StatusStates } from '../../hooks/useSatelliteData';
 import { compassPoint, formatLatLon } from '../../lib/format';
 import SkyPlot from '../SkyPlot';
 import { FixSummary, StatusDot } from './StatusSummary';
@@ -13,9 +16,9 @@ interface Props {
   sky: SkyView;
   mask: number;
   onMask: (mask: number) => void;
-  status: StatusState;
-  // Whether the Galileo layer is shown; the fix summary is about Galileo only.
-  galileoShown: boolean;
+  status: StatusStates;
+  // The shown constellations that publish a service status, each of which gets a fix summary.
+  withStatus: Constellation[];
   selectedId: string | null;
   onPick: (id: string) => void;
   onUseMyLocation: () => void;
@@ -24,11 +27,11 @@ interface Props {
 }
 
 // "Visible from" a place picked on the globe: which satellites are above its horizon, whether
-// enough usable Galileo satellites are in view for a position fix, and a sky plot of them.
+// each constellation has enough usable satellites in view for a position fix, and a sky plot.
 export default function VisibleFromSection({
-  observer, sky, mask, onMask, status, galileoShown, selectedId, onPick, onUseMyLocation, onClear, geoError,
+  observer, sky, mask, onMask, status, withStatus, selectedId, onPick, onUseMyLocation, onClear, geoError,
 }: Props) {
-  const { aboveHorizon, inView, usableGalileo } = sky;
+  const { aboveHorizon, inView, usable } = sky;
   return (
     <section>
       <h2>
@@ -51,12 +54,17 @@ export default function VisibleFromSection({
           </div>
           <p className="gg-visible-summary">
             <strong>{inView.length}</strong> in view
-            {galileoShown && !status.data && (
-              <span className="gg-muted">
-                {status.state === 'loading' ? ' · checking Galileo service status…' : ' · Galileo service status unavailable'}
-              </span>
-            )}
-            {galileoShown && status.data && <FixSummary usable={usableGalileo} />}
+            {withStatus.map(k => (
+              <Fragment key={k}>
+                {status[k]?.data ? (
+                  <FixSummary label={CONSTELLATIONS[k].label} usable={usable[k] ?? 0} />
+                ) : (
+                  <span className="gg-muted">
+                    {status[k]?.state === 'loading' ? ` · checking ${CONSTELLATIONS[k].label} service status…` : ` · ${CONSTELLATIONS[k].label} service status unavailable`}
+                  </span>
+                )}
+              </Fragment>
+            ))}
           </p>
           <SkyPlot
             mask={mask}

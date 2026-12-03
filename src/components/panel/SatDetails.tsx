@@ -1,5 +1,6 @@
 import { groundTrackRepeat, STATUS_COLORS } from '../../lib/satellites';
 import type { Health, Satellite } from '../../lib/satellites';
+import { CONSTELLATIONS } from '../../lib/constellations';
 import type { SatReadout } from '../../lib/skyView';
 import { formatEpoch, formatLatLon, formatPeriod, formatRepeat } from '../../lib/format';
 import './SatDetails.css';
@@ -17,6 +18,7 @@ interface Props {
 export default function SatDetails({ sat, health, readout, mask }: Props) {
   const repeat = groundTrackRepeat(sat.periodMin);
   const nagu = health.info?.nagu;
+  const noticeName = CONSTELLATIONS[sat.constellation].status?.noticeName;
   return (
     <div className="gg-detail" style={{ borderColor: sat.color }}>
       <div className="gg-status-row">
@@ -27,7 +29,7 @@ export default function SatDetails({ sat, health, readout, mask }: Props) {
       </div>
       {nagu && (
         <p className="gg-small gg-nagu">
-          NAGU {nagu.url ? <a href={nagu.url} target="_blank" rel="noreferrer">{nagu.id}</a> : nagu.id}
+          {noticeName} {nagu.url ? <a href={nagu.url} target="_blank" rel="noreferrer">{nagu.id}</a> : nagu.id}
           {nagu.type && <span className="gg-muted"> · {nagu.type}</span>}
           {nagu.subject && <><br />{nagu.subject}</>}
         </p>

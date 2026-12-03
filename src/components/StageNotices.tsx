@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GROUP_COLORS, GROUP_NAMES } from '../lib/satellites';
+import { CONSTELLATIONS, CONSTELLATION_KEYS, STATUS_KEYS, planeName } from '../lib/constellations';
 import { TOUCH } from '../lib/touch';
 import './StageNotices.css';
 
@@ -78,13 +78,13 @@ export function Legend() {
           <h3>Orbits and markers</h3>
           <p className="gg-muted">Each ring is an orbit; the dots are satellites moving along it. Colour shows the orbit group.</p>
           <ul className="gg-legend-list">
-            {GROUP_NAMES.map((name, i) => (
-              <li key={name}><span className="gg-dot" style={{ background: GROUP_COLORS[i] }} /> {name}</li>
-            ))}
+            {CONSTELLATION_KEYS.flatMap(k => CONSTELLATIONS[k].planeColors.map((color, plane) => (
+              <li key={`${k}-${plane}`}><span className="gg-dot" style={{ background: color }} /> {planeName(k, plane)}</li>
+            )))}
           </ul>
           <ul className="gg-legend-list">
             <li><span className="gg-dot" style={{ background: 'var(--gg-muted)' }} /> Filled dot, solid ring: usable</li>
-            <li><span className="gg-dot gg-hollow" style={{ borderColor: 'var(--gg-muted)' }} /> Hollow dot, dashed ring: reported not usable by the Galileo Service Centre</li>
+            <li><span className="gg-dot gg-hollow" style={{ borderColor: 'var(--gg-muted)' }} /> Hollow dot, dashed ring: reported not usable by the {STATUS_KEYS.map(k => CONSTELLATIONS[k].status?.legendName).join(' or ')}</li>
           </ul>
 
           <h3>Moving around</h3>
@@ -96,7 +96,7 @@ export function Legend() {
           <ul className="gg-legend-bullets">
             <li>The shaded area is the ground that sees it above the elevation mask.</li>
             <li>The dashed line on the Earth is its ground track for the next orbit; the dotted line runs from the satellite to the point beneath it.</li>
-            <li>Its details show how often the ground track repeats (Galileo: every 10 days, 17 orbits).</li>
+            <li>Its details show how often the ground track repeats ({CONSTELLATION_KEYS.map(k => `${CONSTELLATIONS[k].label}: ${CONSTELLATIONS[k].repeatNote}`).join('; ')}).</li>
             <li>Settings › View › “3D orbit trace for selected” draws its path at orbit altitude as the Earth turns beneath it.</li>
           </ul>
 

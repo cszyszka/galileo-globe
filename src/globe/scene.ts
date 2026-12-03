@@ -206,7 +206,7 @@ export function createGlobeScene(svgEl: SVGSVGElement, stageEl: HTMLElement, sat
     const date = new Date(now);
     const gmst = gstime(date);
     const state = getState();
-    const unusable = (s: Satellite) => healthOf(s, state.visibility.statusData).category === 'bad';
+    const unusable = (s: Satellite) => healthOf(s, state.visibility.statuses).category === 'bad';
     const shown = (s: Satellite) => isShown(s, state.visibility);
 
     // Current satellite positions (Earth-fixed lon/lat/radius)

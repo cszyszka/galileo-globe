@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import * as d3 from 'd3';
-import { GROUP_COLORS, GROUP_NAMES, STATUS_COLORS, healthOf, isShown } from '../../lib/satellites';
+import { STATUS_COLORS, groupByPlane, healthOf, isShown } from '../../lib/satellites';
+import { CONSTELLATIONS, planeName } from '../../lib/constellations';
 import type { Satellite, Visibility } from '../../lib/satellites';
 import type { SatReadout } from '../../lib/skyView';
 import { formatLatLon } from '../../lib/format';
@@ -20,11 +21,7 @@ interface Props {
 
 // Every shown satellite, one section per orbit group. A row opens to show that satellite's details.
 export default function SatelliteGroups({ sats, visibility, selectedId, bySat, mask, onSelect, onDeselect }: Props) {
-  const groups = useMemo(() => {
-    const g: Satellite[][] = GROUP_NAMES.map(() => []);
-    for (const s of sats) g[s.plane].push(s);
-    return g;
-  }, [sats]);
+  const groups = useMemo(() => groupByPlane(sats), [sats]);
 
   // Keep the previously selected row's details mounted while it slides shut; the row clears this
   // when its transition ends. (Adjusting state during render is React's pattern for "on change".)
@@ -35,17 +32,17 @@ export default function SatelliteGroups({ sats, visibility, selectedId, bySat, m
     setClosingId(prevSelectedId);
   }
 
-  return groups.map((list, plane) => list.length > 0 && visibility.layers[list[0].constellation] && (
-    <section key={plane}>
+  return groups.map(({ constellation, plane, sats: list }) => visibility.layers[constellation] && (
+    <section key={`${constellation}-${plane}`}>
       <h2>
-        <span className="gg-dot" style={{ background: GROUP_COLORS[plane] }} />
-        {GROUP_NAMES[plane]}
+        <span className="gg-dot" style={{ background: CONSTELLATIONS[constellation].planeColors[plane] }} />
+        {planeName(constellation, plane)}
         <span className="gg-muted"> · {list.length} sats · RAAN ≈ {Math.round(d3.mean(list, s => s.raan) ?? 0)}°</span>
       </h2>
       <ul className="gg-list">
         {list.map(s => {
           if (!isShown(s, visibility)) return null;
-          const health = healthOf(s, visibility.statusData);
+          const health = healthOf(s, visibility.statuses);
           const r = bySat[s.id];
           const open = s.id === selectedId;
           return (
