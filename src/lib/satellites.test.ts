@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import galileoOmm from './__fixtures__/galileo.omm.json?raw';
-import leopntOmm from './__fixtures__/leopnt.omm.json?raw';
 import {
   EARTH_RADIUS_KM,
   countStatuses,
@@ -40,7 +39,7 @@ describe('parseOmm', () => {
   const galileo = parseOmm(galileoOmm, 'galileo');
 
   it('parses every satellite in the file', () => {
-    expect(galileo.map(s => s.short)).toEqual(['GSAT0101', 'GSAT0103', 'GSAT0206', 'GSAT0201']);
+    expect(galileo.map(s => s.short)).toEqual(['GSAT0101', 'GSAT0103', 'GSAT0206', 'GSAT0203']);
   });
 
   it('splits the name into short name and alias', () => {
@@ -55,29 +54,11 @@ describe('parseOmm', () => {
     expect(s.epoch.getUTCFullYear()).toBe(2026);
   });
 
-  it('puts the three nominal planes in distinct groups and flags the elliptical pair', () => {
-    const nominal = galileo.filter(s => !s.elliptical);
-    expect(nominal.map(s => s.plane).sort()).toEqual([0, 1, 2]);
-    const eccentric = galileo.find(s => s.short === 'GSAT0201')!;
-    expect(eccentric.elliptical).toBe(true);
-    expect(eccentric.plane).toBe(3);
-    expect(eccentric.layer).toBe('galileoElliptical');
-    expect(nominal.every(s => s.layer === 'galileo')).toBe(true);
-  });
-
-  it('assigns colours per plane', () => {
-    expect(new Set(galileo.map(s => s.color)).size).toBe(4);
-  });
-
-  it('puts LEO-PNT satellites in their own group and layer', () => {
-    const leo = parseOmm(leopntOmm, 'leopnt');
-    expect(leo.length).toBeGreaterThan(0);
-    for (const s of leo) {
-      expect(s.plane).toBe(4);
-      expect(s.layer).toBe('leopnt');
-      expect(s.constellation).toBe('leopnt');
-    }
-    expect(leo[0].alias).toBe('IOD-1');
+  it('puts the satellites into three planes, one colour each', () => {
+    const [a, b, c, d] = galileo.map(s => s.plane);
+    expect([a, b, c].sort()).toEqual([0, 1, 2]);
+    expect(d).toBe(a); // GSAT0203 shares GSAT0101's plane
+    expect(new Set(galileo.map(s => s.color)).size).toBe(3);
   });
 
   it('returns nothing for empty, invalid or non-list input', () => {
@@ -207,16 +188,15 @@ describe('groundTrackRepeat', () => {
     expect(groundTrackRepeat(600)).toBeNull();
   });
 
-  it('matches the regular Galileo satellites in the fixture', () => {
-    const regular = parseOmm(galileoOmm, 'galileo').filter(s => !s.elliptical);
-    expect(regular.length).toBeGreaterThan(0);
-    for (const s of regular) expect(groundTrackRepeat(s.periodMin)).toEqual({ days: 10, orbits: 17 });
+  it('matches the Galileo satellites in the fixture', () => {
+    const sats = parseOmm(galileoOmm, 'galileo');
+    expect(sats.length).toBeGreaterThan(0);
+    for (const s of sats) expect(groundTrackRepeat(s.periodMin)).toEqual({ days: 10, orbits: 17 });
   });
 });
 
 describe('service status', () => {
   const galileo = parseOmm(galileoOmm, 'galileo');
-  const [leo] = parseOmm(leopntOmm, 'leopnt');
   const status: GalileoStatus = {
     source: 'https://example.test',
     fetchedAt: '2026-10-01T00:00:00Z',
@@ -224,7 +204,7 @@ describe('service status', () => {
       GSAT0101: { svid: 'E11', status: 'USABLE', nagu: null },
       GSAT0103: { svid: 'E19', status: 'NOT USABLE', nagu: null },
       GSAT0206: { svid: 'E30', status: 'TESTING', nagu: null },
-      // GSAT0201 is left out: "not listed"
+      // GSAT0203 is left out: "not listed"
     },
   };
 
@@ -238,12 +218,8 @@ describe('service status', () => {
     expect(healthOf(galileo[0], null)).toMatchObject({ category: 'unknown', label: 'Unknown' });
   });
 
-  it('treats LEO-PNT as demonstrators with no service status', () => {
-    expect(healthOf(leo, status)).toMatchObject({ category: 'unknown', label: 'Demonstrator' });
-  });
-
-  it('counts Galileo satellites per category, leaving demonstrators out', () => {
-    expect(countStatuses([...galileo, leo], status)).toEqual({ ok: 1, bad: 1, testing: 1, unknown: 1 });
+  it('counts satellites per category', () => {
+    expect(countStatuses(galileo, status)).toEqual({ ok: 1, bad: 1, testing: 1, unknown: 1 });
   });
 
   it('hides a satellite whose layer is off, and non-usable ones on request', () => {

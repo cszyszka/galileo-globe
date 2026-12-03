@@ -4,7 +4,7 @@
 
 ![Orbits of the Galileo satellites around the Earth](public/og.png)
 
-An interactive 3D globe showing the Galileo and LEO-PNT (ESA Celeste) satellites in real time,
+An interactive 3D globe showing the Galileo satellites in real time,
 built with React, D3 and Vite. Spin and zoom the globe (drag and scroll, or drag and pinch on a
 phone), click a satellite for its position and status, or click the Earth to see which satellites
 are above the horizon from that spot.

@@ -8,7 +8,7 @@ serves it as static files and visitors never hit CelesTrak or the GSC directly.
     pixi run refresh --accept-drop  # accept a big drop in satellite count (see validation.py)
 
 Output (public/data/):
-    omm-galileo.json, omm-leopnt.json orbital elements (OMM) from CelesTrak
+    omm-galileo.json                  orbital elements (OMM) from CelesTrak
     galileo-status.json               per-satellite service status from the GSC
     meta.json                         when each file was fetched, and any errors
 
@@ -29,7 +29,7 @@ from pathlib import Path
 import httpx
 
 from .galileo_status import GSC_URL, fetch_galileo_status, validate_galileo_status
-from .omm import dump_omm, fetch_omm, validate_omm
+from .omm import dump_omm, fetch_omm, split_elliptical, validate_omm
 from .sources import ORBIT_SOURCES, ROOT
 from .types import Meta, SourceMeta
 from .validation import DataError, Validated
@@ -40,11 +40,10 @@ META_FILE = "meta.json"
 MIN_INTERVAL = timedelta(hours=1)
 # With --if-stale: the age at which the app starts warning that data is out of date.
 STALE_INTERVAL = timedelta(hours=12)
-USER_AGENT = "globe-visualization data refresh (Galileo / LEO-PNT viewer)"
+USER_AGENT = "globe-visualization data refresh (Galileo viewer)"
 
 # Fewer satellites than this means the source is broken (Galileo has ~30 in orbit).
-# LEO-PNT may legitimately be empty, e.g. if CelesTrak renames the objects.
-MIN_COUNT = {"galileo": 20, "leopnt": 0}
+MIN_COUNT = {"galileo": 20}
 
 
 @dataclass
@@ -67,7 +66,9 @@ def _now_iso(now: datetime) -> str:
 
 def _omm_job(key: str, url: str, file: str) -> Job:
     def run(previous: int, accept_drop: bool) -> Result:
-        records = fetch_omm(url, user_agent=USER_AGENT)
+        records, dropped = split_elliptical(fetch_omm(url, user_agent=USER_AGENT))
+        if dropped:
+            print(f"      leaving out satellites in elliptical orbits: {', '.join(dropped)}")
         validated = validate_omm(records, minimum=MIN_COUNT[key], previous=previous, accept_drop=accept_drop)
         return Result(dump_omm(records), validated)
 

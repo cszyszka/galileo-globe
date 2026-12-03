@@ -28,9 +28,8 @@ import type { Layers } from './layers';
 // The d3 globe. It runs its own requestAnimationFrame loop outside React: React only hands it the
 // current settings (getState) and hears back about clicks.
 
-// Earth radius as a fraction of half the viewport — leaves room for the eccentric
-// GSAT0201/0202 apogee (~5.1 Earth radii).
-const FIT = 5.3;
+// Half the viewport in Earth radii — leaves a margin around the Galileo orbits (~4.65 Earth radii).
+const FIT = 4.85;
 const ATMOSPHERE_KM = 100;
 // Orbit rings are sampled in inertial space, where they barely change, so a resample every
 // 30 simulated minutes is plenty; between resamples they are just rotated by GMST.
@@ -351,8 +350,8 @@ function drawSatellites(l: Layers, f: Frame, hoverId: string | null): ScreenPosi
     .style('fill', s => (f.unusable(s) ? 'var(--gg-bg)' : s.color))
     .style('stroke', s => (f.unusable(s) ? s.color : 'var(--gg-bg)'));
   l.satNodes.select('.ring').attr('display', s => (s.id === selectedId || s.id === hoverId ? null : 'none'));
-  // Over the Earth's disc only the dot itself is a target, so low satellites (LEO-PNT, which
-  // sit almost on the surface) don't swallow taps meant for picking a place on a small globe.
+  // Over the Earth's disc only the dot itself is a target, so satellites don't
+  // swallow taps meant for picking a place on a small globe.
   l.satNodes.select('.hit').attr('r', s => {
     const sp = screenPos[s.id];
     return sp && Math.hypot(sp.xy[0] - f.cx, sp.xy[1] - f.cy) < f.R ? SAT_HIT_R_OVER_EARTH : SAT_HIT_R;

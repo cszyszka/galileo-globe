@@ -65,6 +65,6 @@ describe('computeSkyView', () => {
 
   it('follows the visibility settings', () => {
     expect(computeSkyView(sats, bySat, visibility({ showUnusable: false }), 0).aboveHorizon).toHaveLength(2);
-    expect(computeSkyView(sats, bySat, visibility({ layers: { galileo: false, galileoElliptical: false } }), 0).aboveHorizon).toHaveLength(0);
+    expect(computeSkyView(sats, bySat, visibility({ layers: { galileo: false } }), 0).aboveHorizon).toHaveLength(0);
   });
 });
