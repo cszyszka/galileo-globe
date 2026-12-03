@@ -8,9 +8,6 @@ import SatDetails from './SatDetails';
 import { StatusDot } from './StatusSummary';
 import './SatelliteGroups.css';
 
-// Only the three Galileo planes have a meaningful common RAAN to show in their heading.
-const PLANES_WITH_RAAN = 3;
-
 interface Props {
   sats: Satellite[];
   visibility: Visibility;
@@ -38,12 +35,12 @@ export default function SatelliteGroups({ sats, visibility, selectedId, bySat, m
     setClosingId(prevSelectedId);
   }
 
-  return groups.map((list, plane) => list.length > 0 && visibility.layers[list[0].layer] && (
+  return groups.map((list, plane) => list.length > 0 && visibility.layers[list[0].constellation] && (
     <section key={plane}>
       <h2>
         <span className="gg-dot" style={{ background: GROUP_COLORS[plane] }} />
         {GROUP_NAMES[plane]}
-        <span className="gg-muted"> · {list.length} sats{plane < PLANES_WITH_RAAN ? ` · RAAN ≈ ${Math.round(d3.mean(list, s => s.raan) ?? 0)}°` : ''}</span>
+        <span className="gg-muted"> · {list.length} sats · RAAN ≈ {Math.round(d3.mean(list, s => s.raan) ?? 0)}°</span>
       </h2>
       <ul className="gg-list">
         {list.map(s => {

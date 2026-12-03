@@ -1,5 +1,5 @@
 import { LAYERS } from '../../lib/satellites';
-import type { LayerKey } from '../../lib/satellites';
+import type { Constellation } from '../../lib/satellites';
 import type { ThemePref } from '../../lib/theme';
 
 const THEME_OPTIONS: { pref: ThemePref; label: string }[] = [
@@ -12,9 +12,9 @@ const THEME_OPTIONS: { pref: ThemePref; label: string }[] = [
 export interface Toggle { value: boolean; onChange: (on: boolean) => void }
 
 interface Props {
-  layers: Record<LayerKey, boolean>;
-  layerCounts: Map<LayerKey, number>;
-  onLayerChange: (key: LayerKey, on: boolean) => void;
+  layers: Record<Constellation, boolean>;
+  layerCounts: Map<Constellation, number>;
+  onLayerChange: (key: Constellation, on: boolean) => void;
   // Null while the service status isn't loaded: there is nothing to filter on then.
   showUnusable: Toggle | null;
   themePref: ThemePref;
@@ -41,11 +41,10 @@ export default function SettingsTab(props: Props) {
     <>
       <section>
         <h2>Constellations</h2>
-        {LAYERS.map(({ key, label, note }) => (
+        {LAYERS.map(({ key, label }) => (
           <label key={key}>
             <input type="checkbox" checked={layers[key]} onChange={e => onLayerChange(key, e.target.checked)} />
             {label}
-            {note && <span className="gg-muted">({note})</span>}
             <span className="gg-muted gg-layer-count">{layerCounts.get(key) ?? 0} sats</span>
           </label>
         ))}

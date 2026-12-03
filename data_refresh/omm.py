@@ -14,6 +14,8 @@ from .validation import DataError, Validated, check_count
 
 # Warn when even the newest element set is this old: the source has probably stopped updating.
 STALE_EPOCH_DAYS = 7
+# Satellites stranded in a clearly elliptical orbit (GSAT0201/0202) aren't shown by the app.
+MAX_ECCENTRICITY = 0.05
 
 # Numeric fields and their allowed range (inclusive), as SGP4 and the app need them.
 _RANGES: dict[str, tuple[float, float]] = {
@@ -48,6 +50,20 @@ def fetch_omm(url: str, *, user_agent: str) -> list[Record]:
 
 def dump_omm(records: list[Record]) -> str:
     return json.dumps(records, indent=2, ensure_ascii=False) + "\n"
+
+
+def split_elliptical(records: list[Record]) -> tuple[list[Record], list[str]]:
+    """Returns the records to keep, and the names of those left out for their eccentricity. A record
+    without a usable ECCENTRICITY is kept, so that validation rejects it."""
+    kept: list[Record] = []
+    dropped: list[str] = []
+    for record in records:
+        value = record.get("ECCENTRICITY")
+        if isinstance(value, int | float) and MAX_ECCENTRICITY <= value < 1:
+            dropped.append(str(record.get("OBJECT_NAME")))
+        else:
+            kept.append(record)
+    return kept, dropped
 
 
 def _number(record: Record, field: str, label: str) -> float:

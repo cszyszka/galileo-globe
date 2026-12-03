@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { LAYERS, SOURCES, countStatuses, healthOf } from '../lib/satellites';
-import type { LayerKey } from '../lib/satellites';
+import type { Constellation } from '../lib/satellites';
 import type { Observer } from '../lib/geometry';
 import { computeSkyView } from '../lib/skyView';
 import type { SkyView } from '../lib/skyView';
@@ -58,7 +58,7 @@ export default function GalileoGlobe() {
   const [observer, setObserver] = useState<Observer | null>(null);
 
   // Display settings
-  const [layers, setLayers] = useState<Record<LayerKey, boolean>>(() => Object.fromEntries(LAYERS.map(l => [l.key, true])) as Record<LayerKey, boolean>);
+  const [layers, setLayers] = useState<Record<Constellation, boolean>>(() => Object.fromEntries(LAYERS.map(l => [l.key, true])) as Record<Constellation, boolean>);
   const [showUnusable, setShowUnusable] = useState(true);
   const [showLabels, setShowLabels] = useState(false);
   // People who ask for reduced motion start with the globe still.
@@ -140,16 +140,16 @@ export default function GalileoGlobe() {
 
   // Derived data for the panel
   const selected = sats.find(s => s.id === selectedId);
-  const layerCounts = useMemo(() => d3.rollup(sats, v => v.length, s => s.layer), [sats]);
+  const layerCounts = useMemo(() => d3.rollup(sats, v => v.length, s => s.constellation), [sats]);
   const statusCounts = useMemo(() => countStatuses(sats, status.data), [sats, status.data]);
   const sky = observer ? computeSkyView(sats, readout.bySat, visibility, mask) : NO_SKY;
   const stale = staleSources(meta, status, readout.now);
   const live = speed === 1 && Math.abs(readout.time.getTime() - readout.now) < LIVE_TOLERANCE_MS;
 
   // Hiding what is selected also deselects it.
-  const changeLayer = (key: LayerKey, on: boolean) => {
+  const changeLayer = (key: Constellation, on: boolean) => {
     setLayers(prev => ({ ...prev, [key]: on }));
-    if (!on && selected?.layer === key) setSelectedId(null);
+    if (!on && selected?.constellation === key) setSelectedId(null);
   };
   const changeShowUnusable = (on: boolean) => {
     setShowUnusable(on);
@@ -165,7 +165,7 @@ export default function GalileoGlobe() {
         <svg
           ref={svgRef}
           role="img"
-          aria-label="Interactive 3D globe of the Galileo and LEO-PNT satellites. The satellite list in the side panel can be used with a keyboard."
+          aria-label="Interactive 3D globe of the Galileo satellites. The satellite list in the side panel can be used with a keyboard."
           {...pointerHandlers}
         />
         <div className="gg-overlay">

@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from data_refresh.omm import Record, dump_omm, validate_omm
+from data_refresh.omm import Record, dump_omm, split_elliptical, validate_omm
 from data_refresh.validation import DataError
 
 # Four Galileo satellites with epochs on 1–2 October 2026.
@@ -98,3 +98,18 @@ def test_dump_round_trips() -> None:
     text = dump_omm(recs)
     assert text.endswith("\n")
     assert json.loads(text) == recs
+
+
+def test_splits_off_elliptical_orbits() -> None:
+    recs = with_field("ECCENTRICITY", 0.17, index=1)
+    kept, dropped = split_elliptical(recs)
+    assert dropped == [recs[1]["OBJECT_NAME"]]
+    assert kept == [recs[0], *recs[2:]]
+
+
+@pytest.mark.parametrize("value", [None, "0.17", 1.2])
+def test_keeps_unusable_eccentricity_for_validation_to_reject(value: Any) -> None:
+    kept, dropped = split_elliptical(with_field("ECCENTRICITY", value))
+    assert (len(kept), dropped) == (4, [])
+    with pytest.raises(DataError, match="ECCENTRICITY"):
+        validate_omm(kept, now=NOW)

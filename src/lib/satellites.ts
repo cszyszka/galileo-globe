@@ -1,8 +1,7 @@
 import { json2satrec, propagate, gstime, type OMMJsonObject, type SatRec, type EciVec3 } from 'satellite.js';
 import ORBIT_SOURCES from './sources.json';
 
-export type Constellation = 'galileo' | 'leopnt';
-export type LayerKey = 'galileo' | 'galileoElliptical' | 'leopnt';
+export type Constellation = 'galileo';
 export type StatusCategory = 'ok' | 'bad' | 'testing' | 'unknown';
 export type LonLatR = [lon: number, lat: number, radiusKm: number];
 
@@ -19,9 +18,7 @@ export interface Satellite {
   periodMin: number;
   epoch: Date;
   plane: number;
-  elliptical: boolean;
   color: string;
-  layer: LayerKey;
 }
 
 export interface SourceMeta {
@@ -69,18 +66,11 @@ export const EARTH_RADIUS_KM = 6371;
 export const SOURCES: Record<string, { label: string; url: string; file: string }> = ORBIT_SOURCES;
 
 // Group indices used for colouring and the side-panel sections.
-export const GROUP_NAMES = ['Galileo plane 1', 'Galileo plane 2', 'Galileo plane 3', 'Galileo elliptical orbit', 'LEO-PNT (Celeste)'];
+export const GROUP_NAMES = ['Galileo plane 1', 'Galileo plane 2', 'Galileo plane 3'];
 
-// Display layers that can be toggled independently. The two Galileo satellites stranded in
-// an elliptical orbit are split from the nominal constellation.
-export const LAYERS: { key: LayerKey; label: string; note?: string }[] = [
-  { key: 'galileo', label: 'Galileo', note: 'excl. elliptical' },
-  { key: 'galileoElliptical', label: 'Galileo elliptical' },
-  { key: 'leopnt', label: 'LEO-PNT (Celeste)' },
-];
-export const GROUP_COLORS = ['var(--gg-p1)', 'var(--gg-p2)', 'var(--gg-p3)', 'var(--gg-p4)', 'var(--gg-p5)'];
-const LEO_PNT_GROUP = 4;
-const ECCENTRIC_GROUP = 3;
+// Display layers that can be toggled independently.
+export const LAYERS: { key: Constellation; label: string }[] = [{ key: 'galileo', label: 'Galileo' }];
+export const GROUP_COLORS = ['var(--gg-p1)', 'var(--gg-p2)', 'var(--gg-p3)'];
 
 // All runtime data is served as static files from public/data/, refreshed by
 // data_refresh/ (`npm run data:refresh`). `no-cache` makes the browser revalidate,
@@ -121,7 +111,7 @@ export function statusCategory(status?: string): StatusCategory {
   return 'unknown';
 }
 
-// Service status of one satellite, as shown in the panel. `info` is the GSC row (Galileo only).
+// Service status of one satellite, as shown in the panel. `info` is the GSC row.
 export interface Health {
   category: StatusCategory;
   label: string;
@@ -130,9 +120,6 @@ export interface Health {
 }
 
 export function healthOf(sat: Satellite, statusData: GalileoStatus | null): Health {
-  if (sat.constellation !== 'galileo') {
-    return { category: 'unknown', label: 'Demonstrator', note: 'In-orbit demonstrator — no public service status' };
-  }
   if (!statusData) return { category: 'unknown', label: 'Unknown', note: 'Service status unavailable' };
   const info = statusData.satellites[sat.short];
   if (!info) return { category: 'unknown', label: 'Not listed', note: 'Not listed by the GNSS Service Centre' };
@@ -141,23 +128,23 @@ export function healthOf(sat: Satellite, statusData: GalileoStatus | null): Heal
 
 export type StatusCounts = Record<StatusCategory, number>;
 
-// How many Galileo satellites are in each service category (demonstrators aren't counted).
+// How many Galileo satellites are in each service category.
 export function countStatuses(sats: Satellite[], statusData: GalileoStatus | null): StatusCounts {
   const counts: StatusCounts = { ok: 0, bad: 0, testing: 0, unknown: 0 };
-  for (const s of sats) if (s.constellation === 'galileo') counts[healthOf(s, statusData).category]++;
+  for (const s of sats) counts[healthOf(s, statusData).category]++;
   return counts;
 }
 
 // What the person has chosen to show. The globe, the sky plot and the visible list all filter
 // through isShown, so they always agree.
 export interface Visibility {
-  layers: Partial<Record<LayerKey, boolean>>;
+  layers: Partial<Record<Constellation, boolean>>;
   showUnusable: boolean;
   statusData: GalileoStatus | null;
 }
 
 export function isShown(sat: Satellite, { layers, showUnusable, statusData }: Visibility): boolean {
-  return layers[sat.layer] !== false && (showUnusable || healthOf(sat, statusData).category !== 'bad');
+  return layers[sat.constellation] !== false && (showUnusable || healthOf(sat, statusData).category !== 'bad');
 }
 
 // OMM (CelesTrak JSON) gives the epoch in UTC without a zone suffix.
@@ -176,9 +163,7 @@ function satelliteFromOmm(record: OMMJsonObject, constellation: Constellation): 
     return {
       id: satrec.satnum,
       plane: 0,
-      elliptical: false,
       color: '',
-      layer: constellation,
       constellation,
       name,
       short: match ? match[1] : name,
@@ -208,15 +193,8 @@ export function parseOmm(text: string, constellation: Constellation): Satellite[
     const sat = r && typeof r === 'object' ? satelliteFromOmm(r as OMMJsonObject, constellation) : null;
     return sat ? [sat] : [];
   });
-  if (constellation === 'galileo') {
-    assignPlanes(sats);
-  } else {
-    for (const s of sats) s.plane = LEO_PNT_GROUP;
-  }
-  for (const s of sats) {
-    s.color = GROUP_COLORS[s.plane];
-    s.layer = constellation === 'galileo' && s.elliptical ? 'galileoElliptical' : constellation;
-  }
+  assignPlanes(sats);
+  for (const s of sats) s.color = GROUP_COLORS[s.plane];
   return sats;
 }
 
@@ -224,23 +202,20 @@ export function sortSats(sats: Satellite[]): Satellite[] {
   return [...sats].sort((a, b) => a.plane - b.plane || a.short.localeCompare(b.short));
 }
 
-// Galileo uses three orbital planes 120° apart in RAAN. The two satellites launched into
-// the wrong (eccentric) orbit in 2014 are flagged separately.
+// Galileo uses three orbital planes 120° apart in RAAN.
 function assignPlanes(sats: Satellite[]): void {
-  const nominal = sats.filter(s => s.eccentricity < 0.05);
   // Pick the offset that best fits a 3-plane, 120°-spaced grid.
   let best = { offset: 0, err: Infinity };
   for (let offset = 0; offset < 120; offset += 0.5) {
-    const err = nominal.reduce((sum, s) => {
+    const err = sats.reduce((sum, s) => {
       const d = ((s.raan - offset) % 120 + 120) % 120;
       return sum + Math.min(d, 120 - d) ** 2;
     }, 0);
     if (err < best.err) best = { offset, err };
   }
   for (const s of sats) {
-    s.elliptical = s.eccentricity >= 0.05;
     const rel = ((s.raan - best.offset) % 360 + 360) % 360;
-    s.plane = s.elliptical ? ECCENTRIC_GROUP : Math.round(rel / 120) % 3;
+    s.plane = Math.round(rel / 120) % 3;
   }
 }
 
