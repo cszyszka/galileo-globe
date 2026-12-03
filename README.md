@@ -50,7 +50,7 @@ supports TypeScript 7, `typescript` can move to 7 and the alias can go.
 | `src/components/` | Overlays on the globe (notices, legend, theme toggle), time controls, the sky plot |
 | `src/globe/` | The d3 globe: SVG layers, the animation loop (`scene.ts`), camera, pointer input |
 | `src/hooks/` | Data loading, the simulated clock, the panel readout, the bottom sheet and other state |
-| `src/lib/` | Pure logic with unit tests: OMM parsing and propagation, geometry, sky view, formatting |
+| `src/lib/` | Per-constellation settings (`constellations.ts`) and pure logic with unit tests: OMM parsing and propagation, geometry, sky view, formatting |
 | `data_refresh/` | The Python data refresh and its validation (run by `pixi run refresh` and the scheduled workflow); tests in `tests/` |
 
 Each component imports its own stylesheet from next to it; `GalileoGlobe.css` holds the app shell

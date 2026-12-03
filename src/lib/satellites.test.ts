@@ -7,6 +7,7 @@ import {
   eciToLonLatR,
   footprintRadiusDeg,
   groundTrackRepeat,
+  groupByPlane,
   gstime,
   healthOf,
   isShown,
@@ -18,7 +19,7 @@ import {
   statusCategory,
   subsolarPoint,
 } from './satellites';
-import type { GalileoStatus } from './satellites';
+import type { Statuses } from './satellites';
 
 describe('statusCategory', () => {
   it.each([
@@ -89,6 +90,17 @@ describe('sortSats', () => {
       const [a, b] = [sorted[i - 1], sorted[i]];
       expect(a.plane < b.plane || (a.plane === b.plane && a.short.localeCompare(b.short) <= 0)).toBe(true);
     }
+  });
+});
+
+describe('groupByPlane', () => {
+  it('groups by plane in order, leaving out empty planes', () => {
+    const sats = sortSats(parseOmm(galileoOmm, 'galileo'));
+    const groups = groupByPlane(sats);
+    expect(groups.map(g => g.plane)).toEqual([0, 1, 2]);
+    expect(groups.flatMap(g => g.sats)).toEqual(sats);
+    expect(groupByPlane(sats.filter(s => s.plane === 1)).map(g => g.plane)).toEqual([1]);
+    expect(groupByPlane([])).toEqual([]);
   });
 });
 
@@ -197,14 +209,16 @@ describe('groundTrackRepeat', () => {
 
 describe('service status', () => {
   const galileo = parseOmm(galileoOmm, 'galileo');
-  const status: GalileoStatus = {
-    source: 'https://example.test',
-    fetchedAt: '2026-10-01T00:00:00Z',
-    satellites: {
-      GSAT0101: { svid: 'E11', status: 'USABLE', nagu: null },
-      GSAT0103: { svid: 'E19', status: 'NOT USABLE', nagu: null },
-      GSAT0206: { svid: 'E30', status: 'TESTING', nagu: null },
-      // GSAT0203 is left out: "not listed"
+  const status: Statuses = {
+    galileo: {
+      source: 'https://example.test',
+      fetchedAt: '2026-10-01T00:00:00Z',
+      satellites: {
+        GSAT0101: { svid: 'E11', status: 'USABLE', nagu: null },
+        GSAT0103: { svid: 'E19', status: 'NOT USABLE', nagu: null },
+        GSAT0206: { svid: 'E30', status: 'TESTING', nagu: null },
+        // GSAT0203 is left out: "not listed"
+      },
     },
   };
 
@@ -215,7 +229,7 @@ describe('service status', () => {
   });
 
   it('is unknown while the status is unavailable', () => {
-    expect(healthOf(galileo[0], null)).toMatchObject({ category: 'unknown', label: 'Unknown' });
+    expect(healthOf(galileo[0], {})).toMatchObject({ category: 'unknown', label: 'Unknown' });
   });
 
   it('counts satellites per category', () => {
@@ -223,7 +237,7 @@ describe('service status', () => {
   });
 
   it('hides a satellite whose layer is off, and non-usable ones on request', () => {
-    const shown = (layers: object, showUnusable: boolean, i: number) => isShown(galileo[i], { layers, showUnusable, statusData: status });
+    const shown = (layers: object, showUnusable: boolean, i: number) => isShown(galileo[i], { layers, showUnusable, statuses: status });
     expect(shown({}, true, 0)).toBe(true); // layers default to shown
     expect(shown({ galileo: false }, true, 0)).toBe(false);
     expect(shown({ galileo: true }, false, 0)).toBe(true);

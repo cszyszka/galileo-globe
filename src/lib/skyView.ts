@@ -1,6 +1,6 @@
 import { eciToGeodetic, eciToEcf, ecfToLookAngles } from 'satellite.js';
 import { eciAt, gstime, healthOf, isShown } from './satellites';
-import type { Health, Satellite, Visibility } from './satellites';
+import type { Constellation, Health, Satellite, Visibility } from './satellites';
 import { DEG } from './geometry';
 import type { Observer } from './geometry';
 
@@ -57,18 +57,21 @@ export interface SkyView {
   aboveHorizon: SkyEntry[];
   // The subset above the elevation mask. Those below it are still plotted (faded) but don't count.
   inView: SkyEntry[];
-  // Galileo satellites in view that the GNSS Service Centre reports usable.
-  usableGalileo: number;
+  // Per constellation, how many satellites in view are reported usable.
+  usable: Partial<Record<Constellation, number>>;
 }
 
 export function computeSkyView(sats: Satellite[], bySat: Record<string, SatReadout>, visibility: Visibility, mask: number): SkyView {
   const aboveHorizon = sats
     .flatMap(s => {
       const look = bySat[s.id]?.look;
-      return look && look.el >= 0 && isShown(s, visibility) ? [{ s, look, health: healthOf(s, visibility.statusData) }] : [];
+      return look && look.el >= 0 && isShown(s, visibility) ? [{ s, look, health: healthOf(s, visibility.statuses) }] : [];
     })
     .sort((a, b) => b.look.el - a.look.el);
   const inView = aboveHorizon.filter(x => x.look.el >= mask);
-  const usableGalileo = inView.filter(x => x.s.constellation === 'galileo' && x.health.category === 'ok').length;
-  return { aboveHorizon, inView, usableGalileo };
+  const usable: SkyView['usable'] = {};
+  for (const { s, health } of inView) {
+    if (health.category === 'ok') usable[s.constellation] = (usable[s.constellation] ?? 0) + 1;
+  }
+  return { aboveHorizon, inView, usable };
 }

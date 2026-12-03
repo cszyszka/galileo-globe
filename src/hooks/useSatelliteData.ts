@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { SOURCES, loadDataMeta, loadGalileoStatus, loadOmm, parseOmm, sortSats } from '../lib/satellites';
-import type { Constellation, GalileoStatus, Satellite } from '../lib/satellites';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { SOURCES, loadDataMeta, loadOmm, loadServiceStatus, parseOmm, sortSats } from '../lib/satellites';
+import type { Constellation, Satellite, ServiceStatus, Statuses } from '../lib/satellites';
+import { CONSTELLATIONS, STATUS_KEYS } from '../lib/constellations';
 
 // How often an open page re-reads the data files (they're refreshed on the server every ~6 h).
 const DATA_RELOAD_MS = 30 * 60000;
@@ -15,17 +16,21 @@ export interface SourceState {
 }
 
 export interface LoadMeta { status: 'loading' | 'ready' | 'error'; sources: Record<string, SourceState> }
-export interface StatusState { state: 'loading' | 'ready' | 'error'; data: GalileoStatus | null; message?: string }
+export interface StatusState { state: 'loading' | 'ready' | 'error'; data: ServiceStatus | null; message?: string }
+// One entry per constellation that publishes a service status.
+export type StatusStates = Partial<Record<Constellation, StatusState>>;
+
+const initialStatus = (): StatusStates => Object.fromEntries(STATUS_KEYS.map(k => [k, { state: 'loading', data: null }]));
 
 const errorMessage = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
-// Loads the orbit data (one OMM JSON file per source) and the Galileo service status, then re-checks
+// Loads the orbit data (one OMM JSON file per source) and the service statuses, then re-checks
 // periodically. `sats` only changes identity when the orbit data actually changed, because a new
 // array rebuilds the whole globe scene.
 export function useSatelliteData() {
   const [sats, setSats] = useState<Satellite[]>([]);
   const [meta, setMeta] = useState<LoadMeta>({ status: 'loading', sources: {} });
-  const [status, setStatus] = useState<StatusState>({ state: 'loading', data: null });
+  const [status, setStatus] = useState<StatusStates>(initialStatus);
   const reloadRef = useRef<(() => Promise<void>) | null>(null);
 
   useEffect(() => {
@@ -35,10 +40,10 @@ export function useSatelliteData() {
     const keys = Object.keys(SOURCES);
 
     const load = async () => {
-      const [dataMeta, statusResult, ...ommResults] = await Promise.allSettled([
-        loadDataMeta(),
-        loadGalileoStatus(),
-        ...keys.map(loadOmm),
+      const [[dataMeta], statusResults, ommResults] = await Promise.all([
+        Promise.allSettled([loadDataMeta()]),
+        Promise.allSettled(STATUS_KEYS.map(loadServiceStatus)),
+        Promise.allSettled(keys.map(loadOmm)),
       ]);
       if (cancelled) return;
       const refresh = dataMeta.status === 'fulfilled' ? dataMeta.value.sources ?? {} : {};
@@ -66,13 +71,13 @@ export function useSatelliteData() {
       }
       setMeta({ status: lastCount ? 'ready' : 'error', sources });
 
-      if (statusResult.status === 'fulfilled') {
-        setStatus({ state: 'ready', data: statusResult.value });
-      } else {
+      setStatus(prev => Object.fromEntries(STATUS_KEYS.map((key, i): [Constellation, StatusState] => {
+        const result = statusResults[i];
+        if (result.status === 'fulfilled') return [key, { state: 'ready', data: result.value }];
         // A failed re-check keeps the status we already have rather than blanking it.
-        const message = errorMessage(statusResult.reason);
-        setStatus(prev => (prev.data ? prev : { state: 'error', data: null, message }));
-      }
+        const kept = prev[key];
+        return [key, kept?.data ? kept : { state: 'error', data: null, message: errorMessage(result.reason) }];
+      })));
     };
 
     reloadRef.current = load;
@@ -83,18 +88,27 @@ export function useSatelliteData() {
 
   const retry = useCallback(() => {
     setMeta(prev => ({ ...prev, status: 'loading' }));
-    setStatus(prev => (prev.data ? prev : { state: 'loading', data: null }));
+    setStatus(prev => Object.fromEntries(STATUS_KEYS.map(k => [k, prev[k]?.data ? prev[k] : { state: 'loading', data: null }])));
     reloadRef.current?.();
   }, []);
 
-  return { sats, meta, status, retry };
+  // Just the loaded data, for health lookups. Memoised because the globe's settings depend on it.
+  const statuses = useMemo<Statuses>(
+    () => Object.fromEntries(STATUS_KEYS.flatMap(k => (status[k]?.data ? [[k, status[k].data]] : []))),
+    [status],
+  );
+
+  return { sats, meta, status, statuses, retry };
 }
 
 // Data files older than STALE_DATA_MS at wall-clock time `now`, for the "may be out of date" banner.
-export function staleSources(meta: LoadMeta, status: StatusState, now: number): { label: string; ageMs: number }[] {
+export function staleSources(meta: LoadMeta, statuses: Statuses, now: number): { label: string; ageMs: number }[] {
   return [
     ...Object.entries(meta.sources).flatMap(([key, src]) => (src.ok && src.fetchedAt ? [{ label: `${SOURCES[key].label} orbit data`, at: src.fetchedAt }] : [])),
-    ...(status.data ? [{ label: 'Galileo service status', at: status.data.fetchedAt }] : []),
+    ...STATUS_KEYS.flatMap(k => {
+      const data = statuses[k];
+      return data ? [{ label: `${CONSTELLATIONS[k].label} service status`, at: data.fetchedAt }] : [];
+    }),
   ]
     .map(x => ({ label: x.label, ageMs: now - Date.parse(x.at) }))
     .filter(x => x.ageMs > STALE_DATA_MS);
