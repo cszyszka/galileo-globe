@@ -22,7 +22,6 @@ export interface Layers {
   night: Sel<SVGPathElement>;
   footprint: Sel<SVGPathElement>;
   track: Sel<SVGPathElement>;
-  traceRing: Sel<SVGPathElement>;
   nadirLine: Sel<SVGPathElement>;
   observerMarker: Sel<SVGGElement>;
   orbitPaths: DataSel<SVGPathElement>;
@@ -58,8 +57,6 @@ export function createLayers(svgEl: SVGSVGElement, sats: Satellite[]): Layers {
 
   // Everything off the surface is drawn in view space and cut at the Earth's limb by visiblePath.
   const orbitGroup = svg.append('g').attr('fill', 'none');
-  // Earth-fixed 3D trace of the selected satellite: its path at orbit altitude as the Earth turns beneath it
-  const traceRing = svg.append('path').attr('fill', 'none').attr('stroke-width', 1.3).attr('stroke-opacity', 0.9).attr('stroke-linejoin', 'round');
   const nadirLine = svg.append('path').attr('fill', 'none').attr('stroke-width', 0.8).attr('stroke-dasharray', '2 3');
   const sightGroup = svg.append('g').attr('fill', 'none').attr('stroke-width', 1).attr('stroke-linecap', 'round');
   const observerMarker = svg.append('g').attr('class', 'gg-observer').attr('display', 'none');
@@ -86,6 +83,6 @@ export function createLayers(svgEl: SVGSVGElement, sats: Satellite[]): Layers {
 
   return {
     svg, atmoGradient, atmoInner, behindClip, atmosphere, ocean, graticule, landGroup, night, footprint, track,
-    traceRing, nadirLine, observerMarker, orbitPaths, sightLines, satNodes, labels,
+    nadirLine, observerMarker, orbitPaths, sightLines, satNodes, labels,
   };
 }

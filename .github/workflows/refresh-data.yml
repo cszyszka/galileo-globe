@@ -30,7 +30,9 @@ jobs:
           pixi-version: v0.55.0
           locked: true
       - run: pixi run refresh --force
+      # Also after a failed refresh: sources are independent, so those that did download are published.
       - name: Commit and push if changed
+        if: ${{ !cancelled() }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

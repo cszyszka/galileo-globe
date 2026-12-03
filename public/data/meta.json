@@ -11,7 +11,19 @@
       "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=galileo&FORMAT=json",
       "fetchedAt": "2026-12-03T10:59:47.159Z",
       "count": 30
+    },
+    "omm-gps": {
+      "file": "omm-gps.json",
+      "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=gps-ops&FORMAT=json",
+      "fetchedAt": "2026-12-03T11:41:42.950Z",
+      "count": 32
+    },
+    "gps-status": {
+      "file": "gps-status.json",
+      "url": "https://navcen.uscg.gov/gps-constellation",
+      "fetchedAt": "2026-12-03T11:45:17.822Z",
+      "count": 32
     }
   },
-  "generatedAt": "2026-12-03T10:59:46.195Z"
+  "generatedAt": "2026-12-03T11:45:16.039Z"
 }

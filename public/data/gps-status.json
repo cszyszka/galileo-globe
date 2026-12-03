@@ -1,0 +1,455 @@
+{
+  "source": "https://navcen.uscg.gov/gps-constellation",
+  "fetchedAt": "2026-12-03T11:45:17.737Z",
+  "almanacWeek": 399,
+  "satellites": {
+    "G01": {
+      "svid": "G01",
+      "svn": "80",
+      "plane": "D",
+      "slot": "2",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026075",
+        "type": "FCSTSUMM",
+        "subject": "SVN80 (PRN01) FORECAST OUTAGE SUMMARY JDAY 261/0309 - JDAY 261/0836",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026075.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G02": {
+      "svid": "G02",
+      "svn": "61",
+      "plane": "D",
+      "slot": "1",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026031",
+        "type": "FCSTSUMM",
+        "subject": "SVN61 (PRN02) FORECAST OUTAGE SUMMARY JDAY 099/2249 - JDAY 100/0420",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026031.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G03": {
+      "svid": "G03",
+      "svn": "69",
+      "plane": "E",
+      "slot": "1",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026054",
+        "type": "FCSTSUMM",
+        "subject": "SVN69 (PRN03) FORECAST OUTAGE SUMMARY JDAY 190/2337 - JDAY 191/0755",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026054.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G04": {
+      "svid": "G04",
+      "svn": "74",
+      "plane": "F",
+      "slot": "4",
+      "clock": "RB",
+      "nagu": {
+        "id": "2025073",
+        "type": "FCSTDV",
+        "subject": "SVN74 (PRN04) FORECAST OUTAGE JDAY 289/1815 - JDAY 290/0615",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2025/2025073.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G05": {
+      "svid": "G05",
+      "svn": "50",
+      "plane": "E",
+      "slot": "3",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026085",
+        "type": "FCSTSUMM",
+        "subject": "SVN50 (PRN05) FORECAST OUTAGE SUMMARY JDAY 281/1609 - JDAY 281/1945",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026085.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G06": {
+      "svid": "G06",
+      "svn": "67",
+      "plane": "D",
+      "slot": "4",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026105",
+        "type": "FCSTDV",
+        "subject": "SVN67 (PRN06) FORECAST OUTAGE JDAY 337/1600 - JDAY 338/0400",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026105.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G07": {
+      "svid": "G07",
+      "svn": "48",
+      "plane": "A",
+      "slot": "4",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026084",
+        "type": "FCSTSUMM",
+        "subject": "SVN48 (PRN07) FORECAST OUTAGE SUMMARY JDAY 279/1708 - JDAY 279/2006",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026084.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G08": {
+      "svid": "G08",
+      "svn": "72",
+      "plane": "C",
+      "slot": "3",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026096",
+        "type": "FCSTSUMM",
+        "subject": "SVN72 (PRN08) FORECAST OUTAGE SUMMARY JDAY 296/0245 - JDAY 296/0709",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026096.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G09": {
+      "svid": "G09",
+      "svn": "68",
+      "plane": "F",
+      "slot": "3",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026017",
+        "type": "FCSTSUMM",
+        "subject": "SVN68 (PRN09) FORECAST OUTAGE SUMMARY JDAY 036/1241 - JDAY 036/1834",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026017.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G10": {
+      "svid": "G10",
+      "svn": "73",
+      "plane": "E",
+      "slot": "2",
+      "clock": "RB",
+      "nagu": {
+        "id": "2025002",
+        "type": "FCSTSUMM",
+        "subject": "SVN73 (PRN10) FORECAST OUTAGE SUMMARY JDAY 009/1004 - JDAY 009/1609",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2025/2025002.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G11": {
+      "svid": "G11",
+      "svn": "78",
+      "plane": "D",
+      "slot": "5",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026049",
+        "type": "UNUSABLE",
+        "subject": "SVN78 (PRN11) UNUSABLE JDAY 177/1612 - JDAY 177/1908",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026049.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G12": {
+      "svid": "G12",
+      "svn": "58",
+      "plane": "B",
+      "slot": "4",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026102",
+        "type": "FCSTSUMM",
+        "subject": "SVN58 (PRN12) FORECAST OUTAGE SUMMARY JDAY 314/2057 - JDAY 315/0333",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026102.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G13": {
+      "svid": "G13",
+      "svn": "83",
+      "plane": "A",
+      "slot": "5",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026074",
+        "type": "FCSTSUMM",
+        "subject": "SVN83 (PRN13) FORECAST OUTAGE SUMMARY JDAY 258/1910 - JDAY 259/0149",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026074.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G14": {
+      "svid": "G14",
+      "svn": "77",
+      "plane": "B",
+      "slot": "6",
+      "clock": "RB",
+      "nagu": {
+        "id": "2025054",
+        "type": "FCSTSUMM",
+        "subject": "SVN77 (PRN14) FORECAST OUTAGE SUMMARY JDAY 212/0830 - JDAY 212/1322",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2025/2025054.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G15": {
+      "svid": "G15",
+      "svn": "55",
+      "plane": "F",
+      "slot": "2",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026098",
+        "type": "FCSTSUMM",
+        "subject": "SVN55 (PRN15) FORECAST OUTAGE SUMMARY JDAY 300/1617 - JDAY 300/1920",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026098.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G16": {
+      "svid": "G16",
+      "svn": "56",
+      "plane": "B",
+      "slot": "1",
+      "clock": "RB",
+      "nagu": {
+        "id": "2025066",
+        "type": "FCSTSUMM",
+        "subject": "SVN56 (PRN16) FORECAST OUTAGE SUMMARY JDAY 247/2129 - JDAY 248/0315",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2025/2025066.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G17": {
+      "svid": "G17",
+      "svn": "53",
+      "plane": "C",
+      "slot": "4",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026090",
+        "type": "FCSTSUMM",
+        "subject": "SVN53 (PRN17) FORECAST OUTAGE SUMMARY JDAY 288/1718 - JDAY 288/1940",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026090.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G18": {
+      "svid": "G18",
+      "svn": "75",
+      "plane": "D",
+      "slot": "6",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026100",
+        "type": "FCSTSUMM",
+        "subject": "SVN75 (PRN18) FORECAST OUTAGE SUMMARY JDAY 302/2131 - JDAY 303/0304",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026100.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G19": {
+      "svid": "G19",
+      "svn": "59",
+      "plane": "C",
+      "slot": "5",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026066",
+        "type": "FCSTSUMM",
+        "subject": "SVN59 (PRN19) FORECAST OUTAGE SUMMARY JDAY 232/2120 - JDAY 233/0348",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026066.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G20": {
+      "svid": "G20",
+      "svn": "82",
+      "plane": "F",
+      "slot": "5",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026033",
+        "type": "FCSTSUMM",
+        "subject": "SVN82 (PRN20) FORECAST OUTAGE SUMMARY JDAY 107/0225 - JDAY 107/0834",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026033.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G21": {
+      "svid": "G21",
+      "svn": "81",
+      "plane": "E",
+      "slot": "6",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026104",
+        "type": "UNUSABLE",
+        "subject": "SVN81 (PRN21) UNUSABLE JDAY 326/0937 - JDAY 326/1304",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026104.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G22": {
+      "svid": "G22",
+      "svn": "44",
+      "plane": "B",
+      "slot": "3",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026036",
+        "type": "FCSTSUMM",
+        "subject": "SVN44 (PRN22) FORECAST OUTAGE SUMMARY JDAY 114/0207 - JDAY 114/0729",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026036.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G23": {
+      "svid": "G23",
+      "svn": "76",
+      "plane": "E",
+      "slot": "5",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026072",
+        "type": "FCSTSUMM",
+        "subject": "SVN76 (PRN23) FORECAST OUTAGE SUMMARY JDAY 254/0252 - JDAY 254/0834",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026072.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G24": {
+      "svid": "G24",
+      "svn": "65",
+      "plane": "A",
+      "slot": "1",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026064",
+        "type": "FCSTSUMM",
+        "subject": "SVN65 (PRN24) FORECAST OUTAGE SUMMARY JDAY 225/2303 - JDAY 226/0343",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026064.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G25": {
+      "svid": "G25",
+      "svn": "62",
+      "plane": "B",
+      "slot": "2",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026080",
+        "type": "FCSTSUMM",
+        "subject": "SVN62 (PRN25) FORECAST OUTAGE SUMMARY JDAY 272/2206 - JDAY 273/0315",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026080.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G26": {
+      "svid": "G26",
+      "svn": "71",
+      "plane": "B",
+      "slot": "5",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026056",
+        "type": "FCSTSUMM",
+        "subject": "SVN71 (PRN26) FORECAST OUTAGE SUMMARY JDAY 198/0046 - JDAY 198/0605",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026056.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G27": {
+      "svid": "G27",
+      "svn": "66",
+      "plane": "C",
+      "slot": "2",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026043",
+        "type": "FCSTSUMM",
+        "subject": "SVN66 (PRN27) FORECAST OUTAGE SUMMARY JDAY 128/1800 - JDAY 139/2124",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026043.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G28": {
+      "svid": "G28",
+      "svn": "79",
+      "plane": "A",
+      "slot": "6",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026044",
+        "type": "UNUSABLE",
+        "subject": "SVN79 (PRN28) UNUSABLE JDAY 139/1359 - JDAY 141/1816",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026044.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G29": {
+      "svid": "G29",
+      "svn": "57",
+      "plane": "C",
+      "slot": "1",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026063",
+        "type": "FCSTSUMM",
+        "subject": "SVN57 (PRN29) FORECAST OUTAGE SUMMARY JDAY 223/1449 - JDAY 223/2006",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026063.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G30": {
+      "svid": "G30",
+      "svn": "64",
+      "plane": "A",
+      "slot": "3",
+      "clock": "RB",
+      "nagu": {
+        "id": "2025087",
+        "type": "FCSTSUMM",
+        "subject": "SVN64 (PRN30) FORECAST OUTAGE SUMMARY JDAY 350/1927 - JDAY 351/0149",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2025/2025087.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G31": {
+      "svid": "G31",
+      "svn": "52",
+      "plane": "A",
+      "slot": "2",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026089",
+        "type": "FCSTSUMM",
+        "subject": "SVN52 (PRN31) FORECAST OUTAGE SUMMARY JDAY 286/1813 - JDAY 286/2106",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026089.nnu"
+      },
+      "status": "USABLE"
+    },
+    "G32": {
+      "svid": "G32",
+      "svn": "70",
+      "plane": "F",
+      "slot": "1",
+      "clock": "RB",
+      "nagu": {
+        "id": "2026047",
+        "type": "FCSTDV",
+        "subject": "SVN70 (PRN32) FORECAST OUTAGE JDAY 182/2130 - JDAY 183/0930",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2026/2026047.nnu"
+      },
+      "status": "USABLE"
+    }
+  }
+}

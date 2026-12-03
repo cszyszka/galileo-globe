@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import galileoOmm from './__fixtures__/galileo.omm.json?raw';
+import gpsOmm from './__fixtures__/gps.omm.json?raw';
 import {
   EARTH_RADIUS_KM,
   countStatuses,
@@ -13,6 +14,7 @@ import {
   isShown,
   lonLatRAt,
   parseOmm,
+  planeColorsFor,
   sampleEarthFixed,
   sampleOrbit,
   sortSats,
@@ -101,6 +103,89 @@ describe('groupByPlane', () => {
     expect(groups.flatMap(g => g.sats)).toEqual(sats);
     expect(groupByPlane(sats.filter(s => s.plane === 1)).map(g => g.plane)).toEqual([1]);
     expect(groupByPlane([])).toEqual([]);
+  });
+});
+
+describe('GPS', () => {
+  const gps = sortSats(parseOmm(gpsOmm, 'gps'));
+
+  it('names satellites by PRN, with the block as alias', () => {
+    expect(gps.find(s => s.short === 'G22')).toMatchObject({ alias: 'BIIR-5', tag: 'G22' });
+    expect(gps.map(s => s.short).every(n => /^G\d{2}$/.test(n))).toBe(true);
+  });
+
+  it('keeps a name it cannot split', () => {
+    const [record] = JSON.parse(gpsOmm);
+    const [sat] = parseOmm(JSON.stringify([{ ...record, OBJECT_NAME: 'NAVSTAR 99' }]), 'gps');
+    expect(sat).toMatchObject({ short: 'NAVSTAR 99', alias: '', tag: 'NAVSTAR 99' });
+  });
+
+  it('puts the satellites into six planes', () => {
+    expect(groupByPlane(gps).map(g => g.plane)).toEqual([0, 1, 2, 3, 4, 5]);
+    const planeOf = (short: string) => gps.find(s => s.short === short)!.plane;
+    expect(planeOf('G22')).toBe(planeOf('G16')); // both near RAAN 208°
+  });
+
+  it('repeats its ground track every sidereal day', () => {
+    for (const s of gps) expect(groundTrackRepeat(s.periodMin)).toEqual({ days: 1, orbits: 2 });
+  });
+
+  it('reads health from its own status, not Galileo’s', () => {
+    const statuses: Statuses = {
+      gps: { source: '', fetchedAt: '', satellites: { [gps[0].short]: { svid: gps[0].short, status: 'NOT USABLE', nagu: null } } },
+    };
+    expect(healthOf(gps[0], statuses).category).toBe('bad');
+    expect(healthOf(gps[1], statuses).note).toBe('Not listed by the Navigation Center');
+    expect(healthOf(gps[0], {}).note).toBe('Service status unavailable');
+    expect(isShown(gps[0], { layers: {}, showUnusable: false, statuses })).toBe(false);
+  });
+
+  describe('with plane letters from the operator', () => {
+    const byOrbit = groupByPlane(gps);
+    const pair = byOrbit.find(g => g.sats.length === 2)!; // G16 and G22
+    const others = byOrbit.filter(g => g !== pair).flatMap(g => g.sats);
+    const withLetters = (letters: Record<string, string>): Statuses => ({
+      gps: {
+        source: '',
+        fetchedAt: '',
+        satellites: Object.fromEntries(Object.entries(letters).map(([name, plane]) => [name, { svid: name, status: 'USABLE', nagu: null, plane }])),
+      },
+    });
+
+    it('lists a satellite under its letter even when its orbit is elsewhere', () => {
+      const [moved] = others;
+      const letters = { ...Object.fromEntries(pair.sats.map(s => [s.short, 'B'])), [moved.short]: 'B' };
+      const group = groupByPlane(gps, withLetters(letters)).find(g => g.letter === 'B')!;
+      expect(group.sats.map(s => s.short)).toEqual([...pair.sats, moved].map(s => s.short).sort());
+      expect(group.plane).toBe(pair.plane);
+    });
+
+    it('puts an unlisted satellite with its neighbours in orbit', () => {
+      const group = groupByPlane(gps, withLetters({ [pair.sats[0].short]: 'B' })).find(g => g.letter === 'B')!;
+      expect(group.sats).toEqual(pair.sats);
+    });
+
+    it('colours satellites by letter, opposite planes in two tones of one hue', () => {
+      const [first] = others;
+      expect(planeColorsFor([first], withLetters({ [first.short]: 'D' }))).toEqual(['var(--gg-gps-d)']);
+      expect(planeColorsFor(gps, {})).toEqual(gps.map(s => s.color));
+      // Planes three places apart are 180° apart in RAAN, and get a pair such as a and d.
+      const raan = (plane: number) => byOrbit[plane].sats[0].raan;
+      // One satellite stands for each plane, and RAAN within a plane varies by up to about 12°.
+      for (let i = 0; i < 3; i++) expect(Math.abs(Math.abs(raan(i + 3) - raan(i)) - 180)).toBeLessThan(20);
+    });
+
+    it('orders the planes by letter', () => {
+      const letters = Object.fromEntries(byOrbit.flatMap((g, i) => g.sats.map(s => [s.short, 'FEDCBA'[i]])));
+      expect(groupByPlane(gps, withLetters(letters)).map(g => g.letter)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+    });
+  });
+
+  it('sorts after Galileo and groups separately', () => {
+    const both = sortSats([...gps, ...parseOmm(galileoOmm, 'galileo')]);
+    expect(both[0].constellation).toBe('galileo');
+    expect(groupByPlane(both).map(g => `${g.constellation}${g.plane}`)).toEqual(
+      ['galileo0', 'galileo1', 'galileo2', 'gps0', 'gps1', 'gps2', 'gps3', 'gps4', 'gps5']);
   });
 });
 

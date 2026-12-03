@@ -39,7 +39,6 @@ import './panel/Panel.css';
 
 const SPEEDS = [1, 60, 600, 3600];
 const SHOW_TIME_KEY = 'gg-show-time';
-const TRACE_3D_KEY = 'gg-trace-3d';
 // Within this much of the real time, at ×1, the clock counts as live.
 const LIVE_TOLERANCE_MS = 2000;
 const NO_SKY: SkyView = { aboveHorizon: [], inView: [], usable: {} };
@@ -65,7 +64,6 @@ export default function GalileoGlobe() {
   // People who ask for reduced motion start with the globe still.
   const [autoRotate, setAutoRotate] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [follow, setFollow] = useState(false);
-  const [trace3d, setTrace3d] = usePersistentFlag(TRACE_3D_KEY, false);
   const [showTime, setShowTime] = usePersistentFlag(SHOW_TIME_KEY, true);
   const [mask, setMask] = useState(10);
   const { pref: themePref, theme, setPref: setThemePref } = useTheme();
@@ -80,8 +78,8 @@ export default function GalileoGlobe() {
   // The globe
   const visibility = useMemo(() => ({ layers, showUnusable, statuses }), [layers, showUnusable, statuses]);
   const sceneState = useMemo<SceneState>(
-    () => ({ selectedId, showLabels, autoRotate, follow, visibility, observer, mask, trace3d }),
-    [selectedId, showLabels, autoRotate, follow, visibility, observer, mask, trace3d],
+    () => ({ selectedId, showLabels, autoRotate, follow, visibility, observer, mask }),
+    [selectedId, showLabels, autoRotate, follow, visibility, observer, mask],
   );
   const { viewRef, requestRedraw, lookAt, lookAtSat } = useGlobeScene(svgRef, stageRef, sats, sceneState, clock, {
     onSatClick: id => {
@@ -172,11 +170,11 @@ export default function GalileoGlobe() {
         <svg
           ref={svgRef}
           role="img"
-          aria-label="Interactive 3D globe of the Galileo satellites. The satellite list in the side panel can be used with a keyboard."
+          aria-label="Interactive 3D globe of the Galileo and GPS satellites. The satellite list in the side panel can be used with a keyboard."
           {...pointerHandlers}
         />
         <div className="gg-overlay">
-          <h1>Galileo Constellation</h1>
+          <h1>GNSS Constellations</h1>
           <div className="gg-clock">
             {formatUtc(readout.time)}
             {live ? <span className="gg-live">LIVE</span> : <span className="gg-sim">×{speed}</span>}
@@ -269,7 +267,6 @@ export default function GalileoGlobe() {
               themePref={themePref}
               onThemePref={setThemePref}
               showTime={{ value: showTime, onChange: setShowTime }}
-              trace3d={{ value: trace3d, onChange: setTrace3d }}
               autoRotate={{ value: autoRotate, onChange: setAutoRotate }}
               showLabels={{ value: showLabels, onChange: setShowLabels }}
               follow={{ value: follow, onChange: setFollow, disabled: !selected }}

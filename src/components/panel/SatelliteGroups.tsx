@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import * as d3 from 'd3';
 import { STATUS_COLORS, groupByPlane, healthOf, isShown } from '../../lib/satellites';
-import { CONSTELLATIONS, planeName } from '../../lib/constellations';
+import { planeName } from '../../lib/constellations';
 import type { Satellite, Visibility } from '../../lib/satellites';
 import type { SatReadout } from '../../lib/skyView';
 import { formatLatLon } from '../../lib/format';
@@ -21,7 +21,7 @@ interface Props {
 
 // Every shown satellite, one section per orbit group. A row opens to show that satellite's details.
 export default function SatelliteGroups({ sats, visibility, selectedId, bySat, mask, onSelect, onDeselect }: Props) {
-  const groups = useMemo(() => groupByPlane(sats), [sats]);
+  const groups = useMemo(() => groupByPlane(sats, visibility.statuses), [sats, visibility.statuses]);
 
   // Keep the previously selected row's details mounted while it slides shut; the row clears this
   // when its transition ends. (Adjusting state during render is React's pattern for "on change".)
@@ -32,12 +32,12 @@ export default function SatelliteGroups({ sats, visibility, selectedId, bySat, m
     setClosingId(prevSelectedId);
   }
 
-  return groups.map(({ constellation, plane, sats: list }) => visibility.layers[constellation] && (
-    <section key={`${constellation}-${plane}`}>
+  return groups.map(({ constellation, plane, letter, sats: list }) => visibility.layers[constellation] && (
+    <section key={`${constellation}-${letter ?? plane}`}>
       <h2>
-        <span className="gg-dot" style={{ background: CONSTELLATIONS[constellation].planeColors[plane] }} />
-        {planeName(constellation, plane)}
-        <span className="gg-muted"> · {list.length} sats · RAAN ≈ {Math.round(d3.mean(list, s => s.raan) ?? 0)}°</span>
+        <span className="gg-dot" style={{ background: list[0].color }} />
+        {planeName(constellation, plane, letter)}
+        <span className="gg-muted"> · {list.length} sats · RAAN ≈ {Math.round(d3.median(list, s => s.raan) ?? 0)}°</span>
       </h2>
       <ul className="gg-list">
         {list.map(s => {
