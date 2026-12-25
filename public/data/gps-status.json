@@ -1,7 +1,7 @@
 {
   "source": "https://navcen.uscg.gov/gps-constellation",
-  "fetchedAt": "2026-12-24T22:59:37.605Z",
-  "almanacWeek": 402,
+  "fetchedAt": "2026-12-25T06:06:43.096Z",
+  "almanacWeek": 403,
   "satellites": {
     "G01": {
       "svid": "G01",
