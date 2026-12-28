@@ -3,27 +3,27 @@
     "galileo-status": {
       "file": "galileo-status.json",
       "url": "https://www.gsc-europa.eu/system-service-status/constellation-information",
-      "fetchedAt": "2026-12-27T22:19:44.130Z",
+      "fetchedAt": "2026-12-28T06:42:47.561Z",
       "count": 32
     },
     "omm-galileo": {
       "file": "omm-galileo.json",
       "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=galileo&FORMAT=json",
-      "fetchedAt": "2026-12-27T22:19:41.903Z",
+      "fetchedAt": "2026-12-28T06:42:45.318Z",
       "count": 30
     },
     "omm-gps": {
       "file": "omm-gps.json",
       "url": "https://celestrak.org/NORAD/elements/gp.php?GROUP=gps-ops&FORMAT=json",
-      "fetchedAt": "2026-12-27T22:19:42.069Z",
+      "fetchedAt": "2026-12-28T06:42:46.067Z",
       "count": 32
     },
     "gps-status": {
       "file": "gps-status.json",
       "url": "https://navcen.uscg.gov/gps-constellation",
-      "fetchedAt": "2026-12-27T22:19:44.838Z",
+      "fetchedAt": "2026-12-28T06:42:48.538Z",
       "count": 32
     }
   },
-  "generatedAt": "2026-12-27T22:19:41.382Z"
+  "generatedAt": "2026-12-28T06:42:42.985Z"
 }
