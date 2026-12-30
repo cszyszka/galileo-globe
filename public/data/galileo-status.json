@@ -1,6 +1,6 @@
 {
   "source": "https://www.gsc-europa.eu/system-service-status/constellation-information",
-  "fetchedAt": "2026-12-30T06:34:44.252Z",
+  "fetchedAt": "2026-12-30T19:36:21.121Z",
   "satellites": {
     "GSAT0101": {
       "svid": "E11",
@@ -199,7 +199,12 @@
       "svid": "E06",
       "clock": "PHM",
       "status": "USABLE",
-      "nagu": null
+      "nagu": {
+        "id": "2026057",
+        "type": "PLN_MANV",
+        "subject": "PLANNED MANOEUVRE FROM 2027-01-04 UNTIL 2027-02-05",
+        "url": "https://www.gsc-europa.eu//notice-advisory-to-galileo-users-nagu-2026057"
+      }
     },
     "GSAT0232": {
       "svid": "E16",
