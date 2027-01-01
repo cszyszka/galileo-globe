@@ -1,7 +1,7 @@
 {
   "source": "https://navcen.uscg.gov/gps-constellation",
-  "fetchedAt": "2026-12-31T19:53:20.309Z",
-  "almanacWeek": 403,
+  "fetchedAt": "2027-01-01T06:59:08.800Z",
+  "almanacWeek": 404,
   "satellites": {
     "G01": {
       "svid": "G01",
@@ -220,10 +220,10 @@
       "slot": "1",
       "clock": "RB",
       "nagu": {
-        "id": "2025066",
-        "type": "FCSTSUMM",
-        "subject": "SVN56 (PRN16) FORECAST OUTAGE SUMMARY JDAY 247/2129 - JDAY 248/0315",
-        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2025/2025066.nnu"
+        "id": "2027002",
+        "type": "FCSTDV",
+        "subject": "SVN56 (PRN16) FORECAST OUTAGE JDAY 005/2345 - JDAY 006/1145",
+        "url": "https://navcen.uscg.gov/sites/default/files/gps/nanu/2027/2027002.nnu"
       },
       "status": "USABLE"
     },
